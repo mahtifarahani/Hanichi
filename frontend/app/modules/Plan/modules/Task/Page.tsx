@@ -767,12 +767,7 @@ function TaskPage() {
             </AriaButton>
             <DisclosurePanel className="border-t border-line px-5 py-4">
               {isExpanded && (
-                <StepCommentsSection
-                  stepId={task.stepId}
-                  projectId={task.projectId}
-                  compact
-                  hideHeader
-                />
+                <StepCommentsSection stepId={task.stepId} projectId={task.projectId} compact hideHeader />
               )}
             </DisclosurePanel>
           </>
