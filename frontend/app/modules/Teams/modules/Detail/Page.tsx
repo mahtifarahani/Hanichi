@@ -123,8 +123,8 @@ function TeamDetailPage() {
       ) : (
         <section className="flex flex-col gap-6">
           {/* Group info header */}
-          <Card className="flex flex-col gap-3 p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <Card className="flex flex-col gap-4 p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="accent">{GROUP_CATEGORY_LABELS[team.category]}</Badge>
                 {team.access === 'private' ? (
@@ -139,23 +139,22 @@ function TeamDetailPage() {
                   </Badge>
                 )}
                 <GroupCodeCopy code={team.code} />
+                {team.ratingAvg != null && team.ratingCount > 0 ? (
+                  <Badge variant="neutral" className="text-ink">
+                    <Star className="size-3 fill-amber-500 text-amber-500" aria-hidden="true" />
+                    <span>{formatRatingFa(team.ratingAvg)}</span>
+                    <span className="font-medium text-ink-soft">({toFaNumber(team.ratingCount)} رأی)</span>
+                  </Badge>
+                ) : (
+                  <Badge variant="neutral">
+                    <Star className="size-3" aria-hidden="true" />
+                    بدون امتیاز
+                  </Badge>
+                )}
               </div>
-
-              {team.ratingAvg != null && team.ratingCount > 0 ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1 text-xs font-bold text-ink">
-                  <Star className="size-3.5 fill-amber-500 text-amber-500" aria-hidden="true" />
-                  <span>{formatRatingFa(team.ratingAvg)}</span>
-                  <span className="font-medium text-ink-soft">({toFaNumber(team.ratingCount)} رأی)</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-soft">
-                  <Star className="size-3.5" aria-hidden="true" />
-                  بدون امتیاز
-                </span>
-              )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <h1 className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
                 <BidiText>{team.name}</BidiText>
               </h1>
@@ -164,7 +163,7 @@ function TeamDetailPage() {
                 <Link
                   to="/chat/$conversationId"
                   params={{conversationId: groupConversation.id}}
-                  className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-accent px-4 text-sm font-bold text-on-accent transition outline-none hover:bg-accent/90 focus-visible:ring-4 focus-visible:ring-accent/30"
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-full bg-accent px-4 text-sm font-bold text-on-accent transition outline-none hover:bg-accent/90 focus-visible:ring-4 focus-visible:ring-accent/30 sm:self-auto"
                 >
                   <MessageCircle className="size-4" aria-hidden="true" />
                   گفتگوی گروه
@@ -172,7 +171,7 @@ function TeamDetailPage() {
               ) : (
                 <Link
                   to="/chat"
-                  className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line bg-paper px-4 text-sm font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-full border border-line bg-paper px-4 text-sm font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30 sm:self-auto"
                 >
                   <MessageCircle className="size-4" aria-hidden="true" />
                   گفتگوی گروه

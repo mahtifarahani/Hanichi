@@ -440,8 +440,8 @@ export const ProjectHeader = ({
         title={<BidiText>{project.title}</BidiText>}
         customTitle={
           isEditingTitle ? (
-            <form onSubmit={handleRenameSubmit} className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center gap-2">
+            <form onSubmit={handleRenameSubmit} className="flex w-full flex-col gap-2.5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <input
                   ref={inputRef}
                   type="text"
@@ -454,43 +454,48 @@ export const ProjectHeader = ({
                     if (event.key === 'Escape') cancelEditing();
                   }}
                   aria-label="عنوان پروژه"
-                  className="min-w-0 flex-1 rounded-2xl border-2 border-ink bg-surface px-4 py-2 text-xl font-black text-ink outline-none sm:text-2xl"
+                  className="h-11 w-full min-w-0 rounded-2xl border-2 border-ink bg-surface px-4 text-base font-bold text-ink outline-none sm:flex-1 sm:text-xl"
                 />
-                <Button type="submit" size="sm" isDisabled={updateProject.isPending}>
-                  {updateProject.isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <Check className="size-4" />
-                  )}
-                  ذخیره
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  isDisabled={updateProject.isPending}
-                  onPress={cancelEditing}
-                >
-                  <X className="size-4" />
-                  انصراف
-                </Button>
+                <div className="flex shrink-0 items-center justify-end gap-2">
+                  <Button type="submit" size="sm" isDisabled={updateProject.isPending}>
+                    {updateProject.isPending ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Check className="size-4" />
+                    )}
+                    ذخیره
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    isDisabled={updateProject.isPending}
+                    onPress={cancelEditing}
+                  >
+                    <X className="size-4" />
+                    انصراف
+                  </Button>
+                </div>
               </div>
               {renameError && <p className="text-sm text-danger">{renameError}</p>}
             </form>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-3xl font-black tracking-tight text-ink sm:text-4xl">
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="min-w-0 flex-1 text-2xl leading-snug font-black tracking-tight text-ink sm:text-4xl">
                 <BidiText>{project.title}</BidiText>
               </h1>
-              <button
-                type="button"
-                onClick={startEditing}
-                aria-label="ویرایش عنوان پروژه"
-                title="ویرایش عنوان"
-                className="grid size-8 cursor-pointer place-items-center rounded-full text-ink-soft/70 transition outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
-              >
-                <Pencil className="size-4" />
-              </button>
+              <div className="flex shrink-0 items-center gap-1 pt-0.5">
+                <button
+                  type="button"
+                  onClick={startEditing}
+                  aria-label="ویرایش عنوان پروژه"
+                  title="ویرایش عنوان"
+                  className="grid size-9 cursor-pointer place-items-center rounded-full text-ink-soft/80 transition outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
+                >
+                  <Pencil className="size-4" />
+                </button>
+                {menuButton}
+              </div>
             </div>
           )
         }
@@ -534,7 +539,6 @@ export const ProjectHeader = ({
             )}
           </span>
         }
-        actions={menuButton}
       />
 
       {/* Edit project priority dialog */}

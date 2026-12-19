@@ -56,31 +56,31 @@ const ASSESSMENT_REASONS = new Set<AttentionReason>(['needs_assessment', 'assess
 
 function DailyProgressRing({doneMinutes, plannedMinutes}: {doneMinutes: number; plannedMinutes: number}) {
   const ratio = plannedMinutes > 0 ? Math.min(1, doneMinutes / plannedMinutes) : 0;
-  const radius = 20;
+  const radius = 15;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - ratio);
   const isComplete = plannedMinutes > 0 && doneMinutes >= plannedMinutes;
 
   return (
-    <div className="flex items-center gap-3.5 rounded-full border border-line bg-surface px-4 py-2">
-      <div className="relative grid size-11 shrink-0 place-items-center">
-        <svg className="size-11 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+    <div className="flex h-12 items-center gap-2.5 rounded-full border border-line bg-surface ps-2 pe-4">
+      <div className="relative grid size-8 shrink-0 place-items-center">
+        <svg className="size-8 -rotate-90" viewBox="0 0 36 36" aria-hidden="true">
           <circle
-            cx="24"
-            cy="24"
+            cx="18"
+            cy="18"
             r={radius}
             fill="none"
             stroke="currentColor"
-            strokeWidth="4"
+            strokeWidth="3.5"
             className="text-line"
           />
           <circle
-            cx="24"
-            cy="24"
+            cx="18"
+            cy="18"
             r={radius}
             fill="none"
             stroke="currentColor"
-            strokeWidth="4"
+            strokeWidth="3.5"
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
@@ -90,14 +90,14 @@ function DailyProgressRing({doneMinutes, plannedMinutes}: {doneMinutes: number; 
             )}
           />
         </svg>
-        <span className="absolute text-[11px] font-black text-ink">
+        <span className="absolute text-[9px] font-black text-ink">
           {toFaNumber(Math.round(ratio * 100))}٪
         </span>
       </div>
 
-      <div className="flex flex-col">
-        <span className="text-xs font-semibold text-ink-soft">پیشرفت امروز</span>
-        <span className="text-sm font-bold text-ink">
+      <div className="flex flex-col leading-tight">
+        <span className="text-[11px] font-semibold text-ink-soft">پیشرفت امروز</span>
+        <span className="text-xs font-bold text-ink">
           {toFaNumber(doneMinutes)} از {toFaNumber(plannedMinutes)} دقیقه
         </span>
       </div>

@@ -261,30 +261,30 @@ export const TeamProjectsSection = ({team}: TeamProjectsSectionProps) => {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:items-center">
+                  <Link
+                    to="/teams/$teamId/projects/$teamProjectId"
+                    params={{teamId: team.id, teamProjectId: project.id}}
+                    className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-ink px-3.5 text-xs font-bold whitespace-nowrap text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30"
+                  >
+                    <BarChart3 className="size-3.5 shrink-0" aria-hidden="true" />
+                    داشبورد پیشرفت
+                  </Link>
+
                   {project.myProjectId && (
                     <Link
                       to="/projects/$projectId"
                       params={{projectId: project.myProjectId}}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-xs font-bold text-ink transition outline-none hover:border-ink/40 hover:bg-paper focus-visible:ring-4 focus-visible:ring-accent/30"
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-xs font-bold whitespace-nowrap text-ink transition outline-none hover:border-ink/40 hover:bg-paper focus-visible:ring-4 focus-visible:ring-accent/30"
                     >
-                      <ExternalLink className="size-3.5 text-ink-soft" aria-hidden="true" />
+                      <ExternalLink className="size-3.5 shrink-0 text-ink-soft" aria-hidden="true" />
                       پروژه‌ی من
                     </Link>
                   )}
 
-                  <Link
-                    to="/teams/$teamId/projects/$teamProjectId"
-                    params={{teamId: team.id, teamProjectId: project.id}}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30"
-                  >
-                    <BarChart3 className="size-3.5" aria-hidden="true" />
-                    داشبورد پیشرفت
-                  </Link>
-
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     isPending={cloningProjectId === project.id && cloneGroupProject.isPending}
                     onPress={() => {
@@ -292,10 +292,11 @@ export const TeamProjectsSection = ({team}: TeamProjectsSectionProps) => {
                       setCloningProjectId(project.id);
                       cloneGroupProject.mutate({teamId: team.id, teamProjectId: project.id});
                     }}
-                    className="text-xs"
+                    aria-label="ساخت کپی مستقل برای خودم"
+                    className="px-3.5 text-xs whitespace-nowrap"
                   >
-                    <CopyPlus className="size-3.5" aria-hidden="true" />
-                    ساخت کپی مستقل برای خودم
+                    <CopyPlus className="size-3.5 shrink-0 text-ink-soft" aria-hidden="true" />
+                    کپی مستقل
                   </Button>
 
                   {isManager && (
@@ -307,9 +308,9 @@ export const TeamProjectsSection = ({team}: TeamProjectsSectionProps) => {
                         removeTeamProject.reset();
                         setRemovingProject(project);
                       }}
-                      className="text-danger hover:bg-danger-soft hover:text-danger"
+                      className="border border-danger/20 px-3.5 text-xs whitespace-nowrap text-danger hover:bg-danger-soft hover:text-danger sm:border-transparent"
                     >
-                      <Trash2 className="size-3.5" aria-hidden="true" />
+                      <Trash2 className="size-3.5 shrink-0" aria-hidden="true" />
                       توقف اشتراک
                     </Button>
                   )}

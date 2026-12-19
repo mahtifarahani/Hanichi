@@ -4,17 +4,20 @@ import {Button as AriaButton} from 'react-aria-components';
 import {tv, type VariantProps} from 'tailwind-variants';
 
 const chipVariants = tv({
-  base: 'inline-flex items-center gap-1.5 rounded-full border text-sm font-semibold transition outline-none',
+  base: 'inline-flex items-center justify-center gap-1.5 rounded-full border font-semibold whitespace-nowrap transition outline-none',
   variants: {
     variant: {
-      solid: 'border-ink bg-ink text-paper px-3.5 py-1.5',
+      solid: 'border-ink bg-ink text-paper',
       subtle:
-        'border-line bg-surface text-ink px-3.5 py-1.5 hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30',
-      selected:
-        'border-accent bg-accent-soft text-accent px-3.5 py-1.5 focus-visible:ring-4 focus-visible:ring-accent/30'
+        'border-line bg-surface text-ink hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30',
+      selected: 'border-accent bg-accent-soft text-accent focus-visible:ring-4 focus-visible:ring-accent/30'
+    },
+    size: {
+      sm: 'h-8 px-3 text-xs',
+      md: 'h-9 px-3.5 text-sm'
     }
   },
-  defaultVariants: {variant: 'subtle'}
+  defaultVariants: {variant: 'subtle', size: 'md'}
 });
 
 export type ChipProps = VariantProps<typeof chipVariants> & {
@@ -29,6 +32,7 @@ export type ChipProps = VariantProps<typeof chipVariants> & {
 export const Chip = ({
   children,
   variant,
+  size,
   onPress,
   onRemove,
   removeLabel = 'حذف',
@@ -41,7 +45,7 @@ export const Chip = ({
         type="button"
         onPress={onPress}
         isDisabled={isDisabled}
-        className={chipVariants({variant, class: ['cursor-pointer disabled:opacity-50', className]})}
+        className={chipVariants({variant, size, class: ['cursor-pointer disabled:opacity-50', className]})}
       >
         {children}
       </AriaButton>
@@ -49,7 +53,7 @@ export const Chip = ({
   }
 
   return (
-    <span className={chipVariants({variant, class: className})}>
+    <span className={chipVariants({variant, size, class: className})}>
       <span>{children}</span>
       {onRemove && (
         <AriaButton
