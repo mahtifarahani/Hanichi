@@ -4,6 +4,7 @@ import {
   BarChart3,
   Brain,
   CalendarCheck,
+  Clock,
   Layers,
   MessageCircle,
   Pin,
@@ -49,17 +50,20 @@ export const Sidebar = ({className}: SidebarProps) => {
     [projectsQuery.data]
   );
 
-  const {pinnedProjects, unpinnedProjects} = useMemo(() => {
+  const {pinnedProjects, unpinnedProjects, queuedProjects} = useMemo(() => {
     const pinned: ProjectSummary[] = [];
     const unpinned: ProjectSummary[] = [];
+    const queued: ProjectSummary[] = [];
     for (const project of projects) {
       if (project.pinned) {
         pinned.push(project);
+      } else if (project.status === 'queued') {
+        queued.push(project);
       } else {
         unpinned.push(project);
       }
     }
-    return {pinnedProjects: pinned, unpinnedProjects: unpinned};
+    return {pinnedProjects: pinned, unpinnedProjects: unpinned, queuedProjects: queued};
   }, [projects]);
 
   const handleTogglePin = async (event: MouseEvent<HTMLButtonElement>, project: ProjectSummary) => {
@@ -88,8 +92,13 @@ export const Sidebar = ({className}: SidebarProps) => {
           to="/projects/$projectId"
           params={{projectId: project.id}}
           activeProps={{className: navItemActive}}
-          className={cn(navItem, 'h-9 min-w-0 flex-1 pe-9 font-medium')}
+          className={cn(
+            navItem,
+            'h-9 min-w-0 flex-1 pe-9 font-medium',
+            project.status === 'queued' && 'text-ink-soft/80'
+          )}
         >
+          {project.status === 'queued' && <Clock className="size-3.5 shrink-0 text-ink-soft/70" />}
           <span className="truncate">
             <BidiText>{project.title}</BidiText>
           </span>
@@ -195,6 +204,15 @@ export const Sidebar = ({className}: SidebarProps) => {
             <div role="separator" className="mx-3 my-1 border-t border-line/70" />
           )}
           {unpinnedProjects.map(renderProjectRow)}
+          {queuedProjects.length > 0 && (
+            <>
+              {(pinnedProjects.length > 0 || unpinnedProjects.length > 0) && (
+                <div role="separator" className="mx-3 my-1.5 border-t border-line/70" />
+              )}
+              <p className="px-3 pb-1 text-[11px] font-bold text-ink-soft/70">در صف</p>
+              {queuedProjects.map(renderProjectRow)}
+            </>
+          )}
         </nav>
       )}
     </aside>

@@ -36,8 +36,9 @@ func (QuizGenerateArgs) Kind() string                 { return "quiz_generate" }
 func (QuizGenerateArgs) InsertOpts() river.InsertOpts { return practiceJobOpts }
 
 type QuizGradeArgs struct {
-	UserID uuid.UUID `json:"user_id"`
-	ItemID uuid.UUID `json:"item_id"`
+	UserID      uuid.UUID `json:"user_id"`
+	ItemID      uuid.UUID `json:"item_id"`
+	PreferAgent bool      `json:"prefer_agent,omitempty"`
 }
 
 func (QuizGradeArgs) Kind() string                 { return "quiz_grade" }
@@ -46,6 +47,16 @@ func (QuizGradeArgs) InsertOpts() river.InsertOpts { return practiceJobOpts }
 var practiceJobOpts = river.InsertOpts{Queue: QueueAI, MaxAttempts: 3}
 
 func (i *Inserter) EnqueuePractice(ctx context.Context, tx pgx.Tx, args river.JobArgs) error {
+	if ai.PreferAgentFromContext(ctx) {
+		switch a := args.(type) {
+		case ExerciseGenerateArgs:
+			a.PreferAgent = true
+			args = a
+		case QuizGradeArgs:
+			a.PreferAgent = true
+			args = a
+		}
+	}
 	_, err := i.client.InsertTx(ctx, tx, args, nil)
 	return err
 }
@@ -179,6 +190,9 @@ func (*QuizGradeWorker) Timeout(*river.Job[QuizGradeArgs]) time.Duration { retur
 func (w *QuizGradeWorker) Work(ctx context.Context, job *river.Job[QuizGradeArgs]) error {
 	if job.JobRow != nil {
 		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
+	if job.Args.PreferAgent {
+		ctx = ai.WithPreferAgent(ctx)
 	}
 	r, a := w.R, job.Args
 	row, err := r.Queries.GetPracticeQuizItem(ctx, sqlc.GetPracticeQuizItemParams{ID: a.ItemID, UserID: a.UserID})

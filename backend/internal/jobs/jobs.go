@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 )
@@ -78,14 +79,15 @@ func (i *Inserter) EnqueueTitle(ctx context.Context, tx pgx.Tx, userID, projectI
 }
 
 func (i *Inserter) EnqueueAssess(ctx context.Context, tx pgx.Tx, stage string, userID, assessmentID uuid.UUID) error {
+	preferAgent := ai.PreferAgentFromContext(ctx)
 	var args river.JobArgs
 	switch stage {
 	case StageMapping:
-		args = AssessMapArgs{AssessmentID: assessmentID, UserID: userID}
+		args = AssessMapArgs{AssessmentID: assessmentID, UserID: userID, PreferAgent: preferAgent}
 	case StageQuestioning:
-		args = AssessQuestionsArgs{AssessmentID: assessmentID, UserID: userID}
+		args = AssessQuestionsArgs{AssessmentID: assessmentID, UserID: userID, PreferAgent: preferAgent}
 	case StageGrading:
-		args = AssessGradeArgs{AssessmentID: assessmentID, UserID: userID}
+		args = AssessGradeArgs{AssessmentID: assessmentID, UserID: userID, PreferAgent: preferAgent}
 	default:
 		return fmt.Errorf("unknown assessment stage %q", stage)
 	}
@@ -94,11 +96,13 @@ func (i *Inserter) EnqueueAssess(ctx context.Context, tx pgx.Tx, stage string, u
 }
 
 func (i *Inserter) EnqueuePlan(ctx context.Context, tx pgx.Tx, args PlanGenerateArgs) error {
+	args.PreferAgent = args.PreferAgent || ai.PreferAgentFromContext(ctx)
 	_, err := i.client.InsertTx(ctx, tx, args, nil)
 	return err
 }
 
 func (i *Inserter) EnqueueLesson(ctx context.Context, tx pgx.Tx, args LessonGenerateArgs) error {
+	args.PreferAgent = args.PreferAgent || ai.PreferAgentFromContext(ctx)
 	_, err := i.client.InsertTx(ctx, tx, args, nil)
 	return err
 }

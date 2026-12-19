@@ -16,6 +16,16 @@ export interface ProjectSummary {
   title: string;
   goal: string;
   status: ProjectStatus;
+  /**
+     * When queued, the optional prerequisite project whose completion automatically starts this project
+     * @nullable
+     */
+  startAfterProjectId?: string | null;
+  /**
+     * Title of startAfterProjectId when set
+     * @nullable
+     */
+  startAfterProjectTitle?: string | null;
   pinned: boolean;
   urgency: PriorityLevel;
   importance: PriorityLevel;

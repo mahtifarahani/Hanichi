@@ -26,9 +26,10 @@ import (
 )
 
 type PlanGenerateArgs struct {
-	PlanID     uuid.UUID `json:"plan_id"`
-	UserID     uuid.UUID `json:"user_id"`
-	Generation time.Time `json:"generation"`
+	PlanID      uuid.UUID `json:"plan_id"`
+	UserID      uuid.UUID `json:"user_id"`
+	Generation  time.Time `json:"generation"`
+	PreferAgent bool      `json:"prefer_agent,omitempty"`
 }
 
 func (PlanGenerateArgs) Kind() string { return "plan_generate" }
@@ -37,10 +38,11 @@ func (PlanGenerateArgs) InsertOpts() river.InsertOpts {
 }
 
 type LessonGenerateArgs struct {
-	TaskID     uuid.UUID `json:"task_id"`
-	UserID     uuid.UUID `json:"user_id"`
-	Generation time.Time `json:"generation"`
-	Prefetch   bool      `json:"prefetch,omitempty"`
+	TaskID      uuid.UUID `json:"task_id"`
+	UserID      uuid.UUID `json:"user_id"`
+	Generation  time.Time `json:"generation"`
+	Prefetch    bool      `json:"prefetch,omitempty"`
+	PreferAgent bool      `json:"prefer_agent,omitempty"`
 }
 
 func (LessonGenerateArgs) Kind() string { return "lesson_generate" }
@@ -66,6 +68,9 @@ func (*PlanGenerateWorker) Timeout(*river.Job[PlanGenerateArgs]) time.Duration {
 func (w *PlanGenerateWorker) Work(ctx context.Context, job *river.Job[PlanGenerateArgs]) error {
 	if job.JobRow != nil {
 		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
+	if job.Args.PreferAgent {
+		ctx = ai.WithPreferAgent(ctx)
 	}
 	r, a := w.R, job.Args
 	plan, err := r.Queries.GetPlan(ctx, sqlc.GetPlanParams{ID: a.PlanID, UserID: a.UserID})
@@ -449,7 +454,7 @@ func (r *PlanningRunner) commitPlan(ctx context.Context, plan sqlc.Plan, assessm
 		if _, err := q.SetProjectStatus(ctx, sqlc.SetProjectStatusParams{ID: plan.ProjectID, UserID: userID, Status: "planned"}); err != nil {
 			return err
 		}
-		return PrefetchLessons(ctx, tx, q, r.Jobs, sqlc.LockUpcomingLessonsParams{
+		return PrefetchLessons(ai.WithoutPreferAgent(ctx), tx, q, r.Jobs, sqlc.LockUpcomingLessonsParams{
 			PlanID: id, UserID: userID, FirstStepOnly: true,
 		})
 	})
@@ -582,6 +587,9 @@ func (*LessonGenerateWorker) Timeout(*river.Job[LessonGenerateArgs]) time.Durati
 func (w *LessonGenerateWorker) Work(ctx context.Context, job *river.Job[LessonGenerateArgs]) error {
 	if job.JobRow != nil {
 		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
+	if job.Args.PreferAgent {
+		ctx = ai.WithPreferAgent(ctx)
 	}
 	r, a := w.R, job.Args
 	row, err := r.Queries.GetPlanTask(ctx, sqlc.GetPlanTaskParams{ID: a.TaskID, UserID: a.UserID})

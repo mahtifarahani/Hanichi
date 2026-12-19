@@ -12,6 +12,7 @@ export const PROJECT_STATUS_META: Record<ProjectStatus, StatusMeta> = {
   assessing: {label: 'تعیین سطح', variant: 'accent'},
   planned: {label: 'برنامه‌ریزی‌شده', variant: 'ink'},
   active: {label: 'فعال', variant: 'success'},
+  queued: {label: 'در صف', variant: 'neutral'},
   archived: {label: 'بایگانی', variant: 'neutral'}
 };
 

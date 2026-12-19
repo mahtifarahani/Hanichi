@@ -16,9 +16,10 @@ import (
 )
 
 type ExerciseGenerateArgs struct {
-	UserID     uuid.UUID `json:"user_id"`
-	ExerciseID uuid.UUID `json:"exercise_id"`
-	AttemptAt  time.Time `json:"attempt_at"`
+	UserID      uuid.UUID `json:"user_id"`
+	ExerciseID  uuid.UUID `json:"exercise_id"`
+	AttemptAt   time.Time `json:"attempt_at"`
+	PreferAgent bool      `json:"prefer_agent,omitempty"`
 }
 
 func (ExerciseGenerateArgs) Kind() string                 { return "exercise_generate" }
@@ -44,6 +45,9 @@ func (*ExerciseGenerateWorker) Timeout(*river.Job[ExerciseGenerateArgs]) time.Du
 func (w *ExerciseGenerateWorker) Work(ctx context.Context, job *river.Job[ExerciseGenerateArgs]) error {
 	if job.JobRow != nil {
 		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
+	if job.Args.PreferAgent {
+		ctx = ai.WithPreferAgent(ctx)
 	}
 	r, args := w.R, job.Args
 	row, err := r.Queries.GetCodeExercise(ctx, sqlc.GetCodeExerciseParams{ID: args.ExerciseID, UserID: args.UserID})

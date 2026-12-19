@@ -684,8 +684,15 @@ function HomePage() {
                           params={{projectId: project.id}}
                           className="group flex items-center justify-between gap-2 outline-none"
                         >
-                          <span className="truncate text-sm font-semibold text-ink transition group-hover:text-accent">
-                            <BidiText>{project.title}</BidiText>
+                          <span className="flex min-w-0 flex-col">
+                            <span className="truncate text-sm font-semibold text-ink transition group-hover:text-accent">
+                              <BidiText>{project.title}</BidiText>
+                            </span>
+                            {project.status === 'queued' && project.startAfterProjectTitle && (
+                              <span className="truncate text-[11px] text-ink-soft">
+                                بعد از <BidiText>{project.startAfterProjectTitle}</BidiText>
+                              </span>
+                            )}
                           </span>
                           <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
                         </Link>

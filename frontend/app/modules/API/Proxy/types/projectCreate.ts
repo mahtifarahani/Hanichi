@@ -44,4 +44,11 @@ export interface ProjectCreate {
   studyDaysPerWeek?: number | null;
   /** @nullable */
   targetDate?: string | null;
+  /** If true (or startAfterProjectId is set), keep the project in the queue instead of starting immediately */
+  queued?: boolean;
+  /**
+     * Optional project ID whose completion automatically takes this project out of the queue
+     * @nullable
+     */
+  startAfterProjectId?: string | null;
 }

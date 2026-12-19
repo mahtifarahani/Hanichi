@@ -81,7 +81,7 @@ export const GetProgressResponse = zod.object({
   "projects": zod.array(zod.object({
   "projectId": zod.uuid(),
   "title": zod.string(),
-  "status": zod.enum(['draft', 'assessing', 'planned', 'active', 'archived']).describe('draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2'),
+  "status": zod.enum(['draft', 'assessing', 'planned', 'active', 'queued', 'archived']).describe('draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active = plan ready / in progress; queued = saved in queue until started manually or after startAfterProjectId finishes'),
   "totalSteps": zod.int(),
   "completedSteps": zod.int(),
   "remainingSteps": zod.int(),

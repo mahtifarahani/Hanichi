@@ -102,10 +102,25 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in api.ProjectCr
 			roadmapTitle = "نقشهٔ راه پروژه"
 		}
 	}
+	var status pgtype.Text
+	var startAfter pgtype.UUID
+	if in.StartAfterProjectId != nil {
+		status = text("queued")
+		startAfter = pgtype.UUID{Bytes: *in.StartAfterProjectId, Valid: true}
+	} else if in.Queued != nil && *in.Queued {
+		status = text("queued")
+	}
 	var id uuid.UUID
 	err = s.inTx(ctx, func(q *sqlc.Queries, tx pgx.Tx) error {
+		if in.StartAfterProjectId != nil {
+			if err := validateStartAfter(ctx, q, userID, uuid.Nil, *in.StartAfterProjectId); err != nil {
+				return err
+			}
+		}
 		p, err := q.CreateProject(ctx, sqlc.CreateProjectParams{
-			UserID: userID, Title: DeriveTitle(goal), Goal: goal, Urgency: urgency, Importance: importance,
+			UserID: userID, Title: DeriveTitle(goal), Goal: goal,
+			Status: status, StartAfterProjectID: startAfter,
+			Urgency: urgency, Importance: importance,
 			DailyMinutes: dailyMin, StudyDaysPerWeek: daysPerWk, TargetDate: targetDate,
 		})
 		if err != nil {
@@ -154,6 +169,7 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID) ([]api.ProjectSumm
 	for i, r := range rows {
 		out[i] = api.ProjectSummary{
 			Id: r.ID, Title: r.Title, Goal: r.Goal, Status: api.ProjectStatus(r.Status),
+			StartAfterProjectId: uuidPtr(r.StartAfterProjectID), StartAfterProjectTitle: textPtr(r.StartAfterProjectTitle),
 			Pinned: r.PinnedAt != nil, Urgency: api.PriorityLevel(r.Urgency), Importance: api.PriorityLevel(r.Importance),
 			DailyMinutes: intPtr(r.DailyMinutes), StudyDaysPerWeek: intPtr(r.StudyDaysPerWeek), TargetDate: datePtr(r.TargetDate),
 			SourceCount: int(r.SourceCount), DocumentCount: int(r.DocumentCount), HasRoadmap: r.HasRoadmap,
@@ -181,6 +197,7 @@ func (s *Service) Get(ctx context.Context, userID, id uuid.UUID) (api.Project, e
 	}
 	return api.Project{
 		Id: p.ID, Title: p.Title, Goal: p.Goal, Status: api.ProjectStatus(p.Status),
+		StartAfterProjectId: uuidPtr(p.StartAfterProjectID), StartAfterProjectTitle: textPtr(p.StartAfterProjectTitle),
 		Pinned: p.PinnedAt != nil, Urgency: api.PriorityLevel(p.Urgency), Importance: api.PriorityLevel(p.Importance),
 		DailyMinutes: intPtr(p.DailyMinutes), StudyDaysPerWeek: intPtr(p.StudyDaysPerWeek), TargetDate: datePtr(p.TargetDate),
 		SourceCount: int(p.SourceCount), DocumentCount: int(p.DocumentCount), HasRoadmap: p.HasRoadmap,
@@ -225,9 +242,39 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in api.Proje
 		}
 		arg.Goal = pgtype.Text{String: g, Valid: true}
 	}
-	if _, err := s.q.UpdateProject(ctx, arg); errors.Is(err, pgx.ErrNoRows) {
-		return api.Project{}, ErrNotFound
-	} else if err != nil {
+	unqueue := in.Queued != nil && !*in.Queued
+	if !unqueue {
+		if in.StartAfterProjectId != nil {
+			arg.Status = text("queued")
+			arg.StartAfterProjectID = pgtype.UUID{Bytes: *in.StartAfterProjectId, Valid: true}
+		} else {
+			if in.Queued != nil && *in.Queued {
+				arg.Status = text("queued")
+			}
+			if in.ClearStartAfterProject != nil && *in.ClearStartAfterProject {
+				arg.ClearStartAfterProject = pgtype.Bool{Bool: true, Valid: true}
+			}
+		}
+	}
+	err = s.inTx(ctx, func(q *sqlc.Queries, _ pgx.Tx) error {
+		if !unqueue && in.StartAfterProjectId != nil {
+			if err := validateStartAfter(ctx, q, userID, id, *in.StartAfterProjectId); err != nil {
+				return err
+			}
+		}
+		if _, err := q.UpdateProject(ctx, arg); errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
+		if unqueue {
+			if _, err := q.RestoreProjectStatus(ctx, sqlc.RestoreProjectStatusParams{ID: id, UserID: userID}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
 		return api.Project{}, err
 	}
 	return s.Get(ctx, userID, id)
@@ -532,6 +579,47 @@ func datePtr(d *time.Time) *openapi_types.Date {
 }
 
 func text(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
+
+func validateStartAfter(ctx context.Context, q *sqlc.Queries, userID, selfID, targetID uuid.UUID) error {
+	if selfID != uuid.Nil && targetID == selfID {
+		return invalid("invalid_start_after", "پروژه نمی‌تواند منتظر خودش باشد.")
+	}
+	cur := targetID
+	visited := make(map[uuid.UUID]bool, 8)
+	if selfID != uuid.Nil {
+		visited[selfID] = true
+	}
+	for range 50 {
+		next, err := q.GetProjectStartAfter(ctx, sqlc.GetProjectStartAfterParams{ID: cur, UserID: userID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			if cur == targetID {
+				return invalid("invalid_start_after", "پروژه‌ی پیش‌نیاز پیدا نشد.")
+			}
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if !next.Valid {
+			return nil
+		}
+		nextID := uuid.UUID(next.Bytes)
+		if visited[nextID] {
+			return invalid("invalid_start_after", "این انتخاب باعث چرخه در صف پروژه‌ها می‌شود.")
+		}
+		visited[cur] = true
+		cur = nextID
+	}
+	return invalid("invalid_start_after", "زنجیره‌ی انتظار پروژه‌ها بیش از حد طولانی است.")
+}
+
+func uuidPtr(u pgtype.UUID) *openapi_types.UUID {
+	if !u.Valid {
+		return nil
+	}
+	id := uuid.UUID(u.Bytes)
+	return &id
+}
 
 func textPtr(t pgtype.Text) *string {
 	if !t.Valid {

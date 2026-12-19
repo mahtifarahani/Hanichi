@@ -109,15 +109,17 @@ func (f *fakeStore) AddAITokens(_ context.Context, a sqlc.AddAITokensParams) err
 }
 
 type fakeProvider struct {
-	got Setting
-	err error
+	got   Setting
+	err   error
+	calls int
 }
 
 func (p *fakeProvider) Complete(context.Context, Request) (Response, error) {
+	p.calls++
 	return Response{Text: "ok", InputTokens: 7, OutputTokens: 3}, p.err
 }
 
-func newTestService(t *testing.T, st *fakeStore, cfg Config) (*Service, *fakeProvider) {
+func newTestService(t *testing.T, st store, cfg Config) (*Service, *fakeProvider) {
 	t.Helper()
 	keys, err := crypto.NewKeyring("MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=") // 32 bytes of test data
 	if err != nil {
@@ -335,5 +337,64 @@ func TestProviderFailureIsClassified(t *testing.T) {
 	var f *Failure
 	if !errors.As(err, &f) || f.Kind != FailTimeout || f.Message == "" {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+type fakeAgentStore struct {
+	*fakeStore
+	mode    string
+	upserts int
+}
+
+func (f *fakeAgentStore) GetMCPMode(context.Context, uuid.UUID) (string, error) {
+	return f.mode, nil
+}
+func (f *fakeAgentStore) ConsumeAgentCompletion(context.Context, sqlc.ConsumeAgentCompletionParams) (string, error) {
+	return "", pgx.ErrNoRows
+}
+func (f *fakeAgentStore) UpsertAgentJob(context.Context, sqlc.UpsertAgentJobParams) (sqlc.UpsertAgentJobRow, error) {
+	f.upserts++
+	return sqlc.UpsertAgentJobRow{ID: uuid.New(), CreatedAt: time.Now(), Status: "pending"}, nil
+}
+func (f *fakeAgentStore) ExpireOtherAgentJobs(context.Context, sqlc.ExpireOtherAgentJobsParams) error {
+	return nil
+}
+func (f *fakeAgentStore) ConsumeFreshAgentCompletion(context.Context, sqlc.ConsumeFreshAgentCompletionParams) (string, error) {
+	return "", pgx.ErrNoRows
+}
+func (f *fakeAgentStore) GetOpenAgentJobForRiverJob(context.Context, sqlc.GetOpenAgentJobForRiverJobParams) (sqlc.GetOpenAgentJobForRiverJobRow, error) {
+	return sqlc.GetOpenAgentJobForRiverJobRow{}, pgx.ErrNoRows
+}
+
+func TestPreferAgentRouting(t *testing.T) {
+	st := &fakeAgentStore{fakeStore: newFakeStore(), mode: "auto"}
+	s, fp := newTestService(t, st, Config{Defaults: defaults})
+	user := uuid.New()
+
+	// In auto mode WITH a server model, PreferAgent routes to the MCP agent queue.
+	_, err := s.Complete(WithPreferAgent(context.Background()), user, Strong, Request{Kind: "plan", User: "build plan", MaxTokens: 64})
+	var awaiting *ErrAwaitingAgent
+	if !errors.As(err, &awaiting) {
+		t.Fatalf("expected ErrAwaitingAgent in auto mode with PreferAgent, got %v", err)
+	}
+	if st.upserts != 1 || fp.calls != 0 {
+		t.Fatalf("expected 1 agent job and 0 server calls, got upserts=%d calls=%d", st.upserts, fp.calls)
+	}
+
+	// WithoutPreferAgent clears the flag and uses the server model in auto mode.
+	if _, err := s.Complete(WithoutPreferAgent(WithPreferAgent(context.Background())), user, Strong, Request{Kind: "lesson", User: "hi", MaxTokens: 64}); err != nil {
+		t.Fatalf("expected server completion after WithoutPreferAgent, got %v", err)
+	}
+	if fp.calls != 1 {
+		t.Fatalf("expected 1 server call, got %d", fp.calls)
+	}
+
+	// Explicit server mode ignores PreferAgent and still uses the server model.
+	st.mode = "server"
+	if _, err := s.Complete(WithPreferAgent(context.Background()), user, Strong, Request{Kind: "plan", User: "build plan", MaxTokens: 64}); err != nil {
+		t.Fatalf("expected server completion in explicit server mode, got %v", err)
+	}
+	if fp.calls != 2 {
+		t.Fatalf("expected 2 server calls, got %d", fp.calls)
 	}
 }

@@ -3,6 +3,7 @@ import {Link, useNavigate} from '@tanstack/react-router';
 import {
   AlertCircle,
   Check,
+  Clock,
   Compass,
   Flag,
   Loader2,
@@ -10,18 +11,20 @@ import {
   Pencil,
   Pin,
   PinOff,
+  Play,
   RefreshCw,
   Trash2,
   Users,
   X
 } from 'lucide-react';
-import {type FormEvent, useEffect, useRef, useState} from 'react';
+import {type FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 import {getGetPlanQueryKey} from '@API/Proxy/endpoints/plan/plan';
 import {
   getGetProjectQueryKey,
   getListProjectsQueryKey,
   useDeleteProject,
+  useListProjects,
   useUpdateProject
 } from '@API/Proxy/endpoints/projects/projects';
 import {getGetTodayQueryKey} from '@API/Proxy/endpoints/today/today';
@@ -76,16 +79,46 @@ export const ProjectHeader = ({
   const [importanceDraft, setImportanceDraft] = useState<PriorityLevel>(project.importance);
   const [priorityError, setPriorityError] = useState<string | null>(null);
 
+  const [isQueueOpen, setIsQueueOpen] = useState(false);
+  const [startAfterDraft, setStartAfterDraft] = useState<string>(project.startAfterProjectId ?? '');
+  const [queueError, setQueueError] = useState<string | null>(null);
+
   const [isRebuildOpen, setIsRebuildOpen] = useState(false);
   const [isConvertOpen, setIsConvertOpen] = useState(false);
-  const [isGoalExpanded, setIsGoalExpanded] = useState(false);
-  const isLongGoal = project.goal.trim().length > 140 || project.goal.includes('\n');
+  const goalKey = `${project.id}:${project.goal}`;
+  const [expandedGoalKey, setExpandedGoalKey] = useState<string | null>(null);
+  const isGoalExpanded = expandedGoalKey === goalKey;
+  const [isGoalTruncated, setIsGoalTruncated] = useState(false);
 
   const menuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const goalRef = useRef<HTMLSpanElement>(null);
 
   const updateProject = useUpdateProject();
   const deleteProject = useDeleteProject();
+  const projectsQuery = useListProjects({query: {enabled: isQueueOpen, staleTime: 60_000}});
+  const prerequisiteOptions = useMemo(
+    () =>
+      (projectsQuery.data?.status === 200 ? projectsQuery.data.data : []).filter(
+        (item) => item.id !== project.id && item.status !== 'archived'
+      ),
+    [projectsQuery.data, project.id]
+  );
+
+  useLayoutEffect(() => {
+    const el = goalRef.current;
+    if (!el || isGoalExpanded) return;
+
+    const measure = () => {
+      setIsGoalTruncated(el.scrollHeight > el.clientHeight + 1);
+    };
+
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [project.goal, isGoalExpanded]);
 
   useEffect(() => {
     if (isEditingTitle) {
@@ -195,6 +228,52 @@ export const ProjectHeader = ({
     }
   };
 
+  const openQueueDialog = () => {
+    setIsMenuOpen(false);
+    setStartAfterDraft(project.startAfterProjectId ?? '');
+    setQueueError(null);
+    setIsQueueOpen(true);
+  };
+
+  const handleQueueSave = async () => {
+    setQueueError(null);
+    try {
+      await updateProject.mutateAsync({
+        projectId: project.id,
+        data: startAfterDraft
+          ? {queued: true, startAfterProjectId: startAfterDraft}
+          : {queued: true, clearStartAfterProject: true}
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({queryKey: getGetProjectQueryKey(project.id)}),
+        queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()}),
+        queryClient.invalidateQueries({queryKey: getGetTodayQueryKey()})
+      ]);
+      setIsQueueOpen(false);
+    } catch (err) {
+      setQueueError(err instanceof ApiError ? err.message : 'ذخیره‌ی تنظیمات صف انجام نشد.');
+    }
+  };
+
+  const handleStartFromQueue = async () => {
+    setIsMenuOpen(false);
+    setQueueError(null);
+    try {
+      await updateProject.mutateAsync({
+        projectId: project.id,
+        data: {queued: false}
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({queryKey: getGetProjectQueryKey(project.id)}),
+        queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()}),
+        queryClient.invalidateQueries({queryKey: getGetTodayQueryKey()})
+      ]);
+      setIsQueueOpen(false);
+    } catch (err) {
+      setQueueError(err instanceof ApiError ? err.message : 'خروج از صف انجام نشد.');
+    }
+  };
+
   const handleDeleteConfirm = async () => {
     setDeleteError(null);
     try {
@@ -248,6 +327,31 @@ export const ProjectHeader = ({
             <Flag className="size-4 text-ink-soft" />
             تنظیم اولویت
           </button>
+
+          {project.status === 'queued' && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={updateProject.isPending}
+              onClick={() => void handleStartFromQueue()}
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper disabled:opacity-50"
+            >
+              <Play className="size-4 text-accent" />
+              شروع از صف
+            </button>
+          )}
+
+          {project.status !== 'archived' && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={openQueueDialog}
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
+            >
+              <Clock className="size-4 text-ink-soft" />
+              {project.status === 'queued' ? 'تنظیمات صف' : 'انتقال به صف'}
+            </button>
+          )}
 
           <button
             type="button"
@@ -393,21 +497,33 @@ export const ProjectHeader = ({
         subtitle={
           <span className="flex flex-col gap-2">
             <span className="flex flex-col items-start gap-1">
-              <span className={isLongGoal && !isGoalExpanded ? 'line-clamp-2' : undefined}>
+              <span ref={goalRef} className={isGoalExpanded ? 'block w-full' : 'line-clamp-2 w-full'}>
                 <BidiText>{project.goal}</BidiText>
               </span>
-              {isLongGoal && (
+              {(isGoalTruncated || isGoalExpanded) && (
                 <button
                   type="button"
-                  onClick={() => setIsGoalExpanded((prev) => !prev)}
+                  onClick={() => setExpandedGoalKey((prev) => (prev === goalKey ? null : goalKey))}
                   className="cursor-pointer text-xs font-bold text-accent transition outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent/40"
                 >
                   {isGoalExpanded ? 'بستن' : 'نمایش کامل هدف'}
                 </button>
               )}
             </span>
-            {(project.urgency === 'high' || project.importance === 'high') && (
+            {(project.status === 'queued' || project.urgency === 'high' || project.importance === 'high') && (
               <span className="flex flex-wrap items-center gap-1.5">
+                {project.status === 'queued' && (
+                  <Badge variant="neutral">
+                    <Clock className="size-3" />
+                    {project.startAfterProjectTitle ? (
+                      <>
+                        در صف · بعد از <BidiText>{project.startAfterProjectTitle}</BidiText>
+                      </>
+                    ) : (
+                      'در صف'
+                    )}
+                  </Badge>
+                )}
                 {project.urgency === 'high' && (
                   <Badge variant={HIGH_URGENCY_BADGE.variant}>{HIGH_URGENCY_BADGE.label}</Badge>
                 )}
@@ -491,6 +607,81 @@ export const ProjectHeader = ({
               {updateProject.isPending && <Loader2 className="size-4 animate-spin" />}
               ذخیره
             </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      {/* Queue settings dialog */}
+      <Dialog
+        isOpen={isQueueOpen}
+        onOpenChange={(open) => {
+          if (!open) setQueueError(null);
+          setIsQueueOpen(open);
+        }}
+        title={project.status === 'queued' ? 'تنظیمات صف پروژه' : 'انتقال پروژه به صف'}
+        description="پروژه‌های در صف در برنامه‌ی امروزت نمایش داده نمی‌شوند تا وقتی خودت شروعشان کنی یا پروژه‌ی پیش‌نیازشان تمام شود."
+      >
+        <div className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold text-ink">شروع خودکار بعد از اتمام پروژه‌ی (اختیاری)</span>
+            <select
+              value={startAfterDraft}
+              disabled={updateProject.isPending}
+              onChange={(event) => setStartAfterDraft(event.target.value)}
+              className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink outline-none transition focus:border-ink disabled:opacity-60"
+            >
+              <option value="">بدون پیش‌نیاز (فقط در صف بماند)</option>
+              {prerequisiteOptions.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.title}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {queueError && (
+            <div className="flex items-start gap-2 rounded-2xl border border-danger/20 bg-red-50 px-4 py-3 text-sm text-danger">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
+              <span>{queueError}</span>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div>
+              {project.status === 'queued' && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="md"
+                  isDisabled={updateProject.isPending}
+                  onPress={() => void handleStartFromQueue()}
+                >
+                  <Play className="size-4" />
+                  خروج از صف و شروع
+                </Button>
+              )}
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="md"
+                isDisabled={updateProject.isPending}
+                onPress={() => setIsQueueOpen(false)}
+              >
+                انصراف
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                isDisabled={updateProject.isPending}
+                onPress={() => void handleQueueSave()}
+              >
+                {updateProject.isPending && <Loader2 className="size-4 animate-spin" />}
+                ذخیره در صف
+              </Button>
+            </div>
           </div>
         </div>
       </Dialog>

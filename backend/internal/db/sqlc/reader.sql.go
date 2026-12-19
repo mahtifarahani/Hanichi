@@ -768,6 +768,7 @@ LEFT JOIN documents d ON d.id = a.document_id AND d.user_id = a.user_id
 LEFT JOIN plan_tasks t ON t.id = a.task_id AND t.user_id = a.user_id
 JOIN projects p ON p.id = a.project_id AND p.user_id = a.user_id
 WHERE a.user_id = $1 AND a.kind = 'reread' AND a.resolved_at IS NULL
+  AND p.status NOT IN ('queued', 'archived')
   AND a.created_at < $2
 ORDER BY a.created_at, a.id
 LIMIT 10

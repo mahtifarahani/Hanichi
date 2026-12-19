@@ -6,6 +6,7 @@ import {
   Cable,
   CheckCircle2,
   ChevronDown,
+  Clock,
   Compass,
   Cpu,
   FileText,
@@ -37,6 +38,7 @@ import {
   useAddSource,
   useCreateProject,
   useDiscoverSources,
+  useListProjects,
   useUploadPdfSource
 } from '@API/Proxy/endpoints/projects/projects';
 import type {GroupCard, PriorityLevel, ProjectStarter, SuggestedSource} from '@API/Proxy/types';
@@ -136,6 +138,8 @@ export const GoalIntake = ({
   const [roadmapAutoDetected, setRoadmapAutoDetected] = useState(false);
   const [urgency, setUrgency] = useState<PriorityLevel>('normal');
   const [importance, setImportance] = useState<PriorityLevel>('normal');
+  const [startInQueue, setStartInQueue] = useState(false);
+  const [startAfterProjectId, setStartAfterProjectId] = useState<string>('');
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -157,6 +161,14 @@ export const GoalIntake = ({
   const uploadPdf = useUploadPdfSource();
   const addSource = useAddSource();
   const discoverSources = useDiscoverSources();
+  const existingProjectsQuery = useListProjects({query: {staleTime: 60_000}});
+  const queueablePrerequisites = useMemo(
+    () =>
+      (existingProjectsQuery.data?.status === 200 ? existingProjectsQuery.data.data : []).filter(
+        (item) => item.status !== 'archived'
+      ),
+    [existingProjectsQuery.data]
+  );
 
   useEffect(() => {
     const trimmed = goal.trim().slice(0, 400);
@@ -328,7 +340,9 @@ export const GoalIntake = ({
             goal: effectiveGoal,
             roadmapText: trimmedRoadmap || undefined,
             urgency,
-            importance
+            importance,
+            queued: startInQueue || undefined,
+            startAfterProjectId: startInQueue && startAfterProjectId ? startAfterProjectId : undefined
           }
         });
         if (created.status !== 201) {
@@ -819,6 +833,61 @@ export const GoalIntake = ({
             </div>
 
             <p className="text-xs text-ink-soft">{PRIORITY_HINT}</p>
+
+            <div className="flex flex-col gap-2.5 border-t border-line/70 pt-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span className="min-w-20 text-xs font-bold text-ink">زمان شروع</span>
+                <div className="flex flex-wrap gap-1.5">
+                  <Chip
+                    variant={!startInQueue ? 'selected' : 'subtle'}
+                    isDisabled={isPending}
+                    onPress={() => {
+                      setStartInQueue(false);
+                      setStartAfterProjectId('');
+                    }}
+                    className="px-3 py-1 text-xs"
+                  >
+                    از همین الان
+                  </Chip>
+                  <Chip
+                    variant={startInQueue ? 'selected' : 'subtle'}
+                    isDisabled={isPending}
+                    onPress={() => setStartInQueue(true)}
+                    className="px-3 py-1 text-xs"
+                  >
+                    <Clock className="size-3.5" />
+                    بماند در صف
+                  </Chip>
+                </div>
+              </div>
+
+              {startInQueue && (
+                <div className="flex flex-col gap-2">
+                  {queueablePrerequisites.length > 0 && (
+                    <label className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-semibold text-ink-soft">شروع خودکار بعد از اتمام:</span>
+                      <select
+                        value={startAfterProjectId}
+                        disabled={isPending}
+                        onChange={(event) => setStartAfterProjectId(event.target.value)}
+                        className="min-w-48 flex-1 rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink outline-none transition focus:border-ink disabled:opacity-60"
+                      >
+                        <option value="">بدون پیش‌نیاز (فقط در صف بماند)</option>
+                        {queueablePrerequisites.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <p className="text-xs text-ink-soft">
+                    پروژه‌های در صف وارد برنامه‌ی امروزت نمی‌شوند؛ هر وقت پروژه‌ی پیش‌نیاز تمام شد (یا خودت بخواهی)
+                    شروع می‌شوند.
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
 
           {showSimilarGroups && (
@@ -878,7 +947,7 @@ export const GoalIntake = ({
                 </>
               ) : (
                 <>
-                  شروع کن
+                  {startInQueue ? 'افزودن به صف' : 'شروع کن'}
                   <ArrowLeft className="size-5" />
                 </>
               )}

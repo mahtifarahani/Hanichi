@@ -512,20 +512,21 @@ type PlanTask struct {
 }
 
 type Project struct {
-	ID               uuid.UUID
-	UserID           uuid.UUID
-	Title            string
-	Goal             string
-	Status           string
-	TitleGenerated   bool
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
-	PinnedAt         *time.Time
-	Urgency          string
-	Importance       string
-	DailyMinutes     pgtype.Int4
-	StudyDaysPerWeek pgtype.Int4
-	TargetDate       *time.Time
+	ID                  uuid.UUID
+	UserID              uuid.UUID
+	Title               string
+	Goal                string
+	Status              string
+	TitleGenerated      bool
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	PinnedAt            *time.Time
+	Urgency             string
+	Importance          string
+	DailyMinutes        pgtype.Int4
+	StudyDaysPerWeek    pgtype.Int4
+	TargetDate          *time.Time
+	StartAfterProjectID pgtype.UUID
 }
 
 type ProjectStarterIdea struct {

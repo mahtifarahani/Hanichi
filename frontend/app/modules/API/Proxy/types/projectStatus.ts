@@ -10,7 +10,7 @@
  */
 
 /**
- * draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2
+ * draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active = plan ready / in progress; queued = saved in queue until started manually or after startAfterProjectId finishes
  */
 export type ProjectStatus = typeof ProjectStatus[keyof typeof ProjectStatus];
 
@@ -20,5 +20,6 @@ export const ProjectStatus = {
   assessing: 'assessing',
   planned: 'planned',
   active: 'active',
+  queued: 'queued',
   archived: 'archived',
 } as const;
