@@ -169,15 +169,15 @@ func (s *Service) Status(ctx context.Context, userID uuid.UUID, zone string) (ap
 		return out, err
 	}
 	out.AwaitingAgentJobs = int(count)
-	dailyMinutes, err := plan.DailyMinutes(ctx, s.q, userID)
-	if err != nil {
-		return out, err
-	}
 	rows, err := s.q.ListMCPRunway(ctx, userID)
 	if err != nil {
 		return out, err
 	}
 	for _, row := range rows {
+		dailyMinutes, _, _, err := plan.ProjectSchedule(ctx, s.q, userID, row.ProjectID)
+		if err != nil {
+			return out, err
+		}
 		days := int(row.ReadyMinutes) / dailyMinutes
 		if len(out.Projects) == 0 || days < out.ReadyDays {
 			out.ReadyDays = days
