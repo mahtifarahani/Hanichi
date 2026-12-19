@@ -317,44 +317,107 @@ func BuildBatches(targetSteps int, phases []roadmap.Phase) []BatchSpec {
 
 	batches := make([]BatchSpec, numBatches)
 	if len(phases) >= 2 {
-		// Partition phases contiguously across numBatches, weighted by phase topic count/weeks.
-		weights := make([]int, len(phases))
-		totalW := 0
+		// Partition phases contiguously across numBatches, weighted by phase topic count/weeks,
+		// using exact DP to minimize the maximum batch weight so every batch gets >= 1 phase.
+		n := len(phases)
+		weights := make([]int, n)
+		pref := make([]int, n+1)
 		for i, ph := range phases {
 			w := max(1, len(ph.Topics))
 			if ph.WeeksMax >= ph.WeeksMin && ph.WeeksMin > 0 {
 				w += (ph.WeeksMax - ph.WeeksMin + 1) * 2
 			}
 			weights[i] = w
-			totalW += w
+			pref[i+1] = pref[i] + w
 		}
+		totalW := pref[n]
+
+		const inf = int(^uint(0) >> 1)
+		dp := make([][]int, numBatches+1)
+		split := make([][]int, numBatches+1)
+		for b := range numBatches + 1 {
+			dp[b] = make([]int, n+1)
+			split[b] = make([]int, n+1)
+			for i := range n + 1 {
+				dp[b][i] = inf
+			}
+		}
+		for i := 1; i <= n; i++ {
+			dp[1][i] = pref[i]
+			split[1][i] = 0
+		}
+		for b := 2; b <= numBatches; b++ {
+			for i := b; i <= n; i++ {
+				for j := b - 1; j < i; j++ {
+					cand := max(dp[b-1][j], pref[i]-pref[j])
+					if cand < dp[b][i] {
+						dp[b][i] = cand
+						split[b][i] = j
+					}
+				}
+			}
+		}
+
 		perBatchPhases := make([][]int, numBatches)
 		perBatchW := make([]int, numBatches)
-		targetW := float64(totalW) / float64(numBatches)
-		b := 0
-		for i, ph := range phases {
-			remainingPhases := len(phases) - i
-			remainingBatches := numBatches - b
-			if b < numBatches-1 && len(perBatchPhases[b]) > 0 && remainingPhases > remainingBatches-1 && float64(perBatchW[b]) >= targetW {
-				b++
+		end := n
+		for b := numBatches; b >= 1; b-- {
+			start := split[b][end]
+			for i := start; i < end; i++ {
+				perBatchPhases[b-1] = append(perBatchPhases[b-1], phases[i].Index)
 			}
-			perBatchPhases[b] = append(perBatchPhases[b], ph.Index)
-			perBatchW[b] += weights[i]
+			perBatchW[b-1] = pref[end] - pref[start]
+			end = start
 		}
-		// Allocate targetSteps proportionally across batches.
+
+		// Allocate targetSteps proportionally across batches using largest-remainder so
+		// sum(TargetSteps) == targetSteps and every batch gets >= 2 steps.
+		stepAlloc := make([]int, numBatches)
+		remainders := make([]float64, numBatches)
 		assigned := 0
 		for i := range numBatches {
-			steps := int(math.Round(float64(targetSteps) * float64(perBatchW[i]) / float64(max(1, totalW))))
-			if i == numBatches-1 {
-				steps = targetSteps - assigned
+			exact := float64(targetSteps) * float64(perBatchW[i]) / float64(max(1, totalW))
+			fl := int(math.Floor(exact))
+			if fl < 2 {
+				fl = 2
+				remainders[i] = -1
+			} else {
+				remainders[i] = exact - float64(fl)
 			}
-			steps = max(2, steps)
-			assigned += steps
+			stepAlloc[i] = fl
+			assigned += fl
+		}
+		for assigned < targetSteps {
+			best := 0
+			for i := 1; i < numBatches; i++ {
+				if remainders[i] > remainders[best] {
+					best = i
+				}
+			}
+			stepAlloc[best]++
+			remainders[best] = -1
+			assigned++
+		}
+		for assigned > targetSteps {
+			best := 0
+			for i := 1; i < numBatches; i++ {
+				if stepAlloc[i] > stepAlloc[best] {
+					best = i
+				}
+			}
+			if stepAlloc[best] <= 2 {
+				break
+			}
+			stepAlloc[best]--
+			assigned--
+		}
+
+		for i := range numBatches {
 			batches[i] = BatchSpec{
 				PartIndex:    i + 1,
 				TotalParts:   numBatches,
 				PhaseIndices: perBatchPhases[i],
-				TargetSteps:  steps,
+				TargetSteps:  stepAlloc[i],
 				IsFirst:      i == 0,
 				IsLast:       i == numBatches-1,
 			}

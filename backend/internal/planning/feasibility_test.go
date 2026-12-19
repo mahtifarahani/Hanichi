@@ -117,25 +117,38 @@ func TestBuildBatches(t *testing.T) {
 	if len(single) != 1 || len(single[0].PhaseIndices) != 6 {
 		t.Fatalf("expected 1 batch for 30 steps, got %+v", single)
 	}
-	multi := BuildBatches(72, rm.Phases)
-	if len(multi) < 2 || len(multi) > MaxPlanBatches {
-		t.Fatalf("expected 2..4 batches for 72 steps, got %d: %+v", len(multi), multi)
-	}
-	seen := map[int]bool{}
-	totalSteps := 0
-	for _, b := range multi {
-		totalSteps += b.TargetSteps
-		for _, idx := range b.PhaseIndices {
-			if seen[idx] {
-				t.Fatalf("duplicate phase index %d across batches", idx)
-			}
-			seen[idx] = true
+	for _, target := range []int{48, 72, 96} {
+		multi := BuildBatches(target, rm.Phases)
+		if len(multi) < 2 || len(multi) > MaxPlanBatches {
+			t.Fatalf("target=%d: expected 2..4 batches, got %d: %+v", target, len(multi), multi)
 		}
-	}
-	if len(seen) != 6 {
-		t.Fatalf("expected all 6 phases covered across batches, got %v", seen)
-	}
-	if totalSteps < 70 || totalSteps > MaxSteps {
-		t.Fatalf("unexpected total target steps %d", totalSteps)
+		seen := map[int]bool{}
+		totalSteps := 0
+		prevPhase := 0
+		for _, b := range multi {
+			if len(b.PhaseIndices) == 0 {
+				t.Fatalf("target=%d: batch %d has no assigned phases: %+v", target, b.PartIndex, multi)
+			}
+			if b.TargetSteps < 2 || b.TargetSteps > MaxStepsPerBatch+10 {
+				t.Fatalf("target=%d: unbalanced batch %d TargetSteps=%d (all=%+v)", target, b.PartIndex, b.TargetSteps, multi)
+			}
+			totalSteps += b.TargetSteps
+			for _, idx := range b.PhaseIndices {
+				if seen[idx] {
+					t.Fatalf("target=%d: duplicate phase index %d across batches", target, idx)
+				}
+				if idx <= prevPhase {
+					t.Fatalf("target=%d: phases out of order: %d after %d", target, idx, prevPhase)
+				}
+				seen[idx] = true
+				prevPhase = idx
+			}
+		}
+		if len(seen) != 6 {
+			t.Fatalf("target=%d: expected all 6 phases covered across batches, got %v", target, seen)
+		}
+		if totalSteps != target {
+			t.Fatalf("target=%d: sum(TargetSteps) = %d, want %d (batches=%+v)", target, totalSteps, target, multi)
+		}
 	}
 }

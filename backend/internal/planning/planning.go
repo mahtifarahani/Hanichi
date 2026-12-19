@@ -44,7 +44,7 @@ const planRules = `Create a learning plan for the goal, roadmap (if provided), b
 - Use read only for documents that cover the topic, with a real documentPosition from the documents list and a focus note on what to look for. If sources lack coverage or there are none, use lesson with a focus brief for a lesson written later.
 - Use exercise for small hands-on practice with a prompt, hint and solution, more often when the learner prefers practice. For coding exercises include code snippets. Use recap for summarizing or explaining in one's own words, with a prompt.
 - End each step with a recap or exercise.
-- Write a Markdown overview explaining the approach, what comes first and why, what is skipped because it is solidly verified, any deferred topics if scopeMode is core_first, and bridges from knowledge they already have.
+- Write a Markdown overview for the ENTIRE learning plan. If budget.totalParts > 1, summarize ALL phases from roadmapSummary and the full journey across budget.totalPlanSessions sessions (do NOT limit overview to only budget.assignedPhases — only the "steps" array is limited to budget.assignedPhases for this part). Explain the approach, what comes first and why, what is skipped because it is solidly verified, any deferred topics if scopeMode is core_first, and bridges from knowledge they already have.
 - Use an empty string for inapplicable text, 0 for phaseIndex when there are no phases, and -1 for documentPosition except for read. Use the assessment's keys for conceptKeys, or [] when none apply. Keys are internal: never write them (c1, c5…) in any text the learner reads; use the concept's title.
 - For high urgency, emphasize practical essentials early. For high importance, give core concepts enough depth.
 - ` + FeedbackRule + `
@@ -53,7 +53,7 @@ Return JSON in this shape:
 {"overview":"…","deferredTopics":[{"title":"…","phaseTitle":"…","reason":"…"}],"recommendedResources":[{"title":"…","note":"…","url":""}],"steps":[{"phaseIndex":1,"phaseTitle":"فاز ۱: …","title":"…","summary":"…","conceptKeys":["c1"],"tasks":[{"kind":"lesson","title":"…","minutes":20,"documentPosition":-1,"focus":"…","prompt":"","hint":"","solution":""}]}]}`
 
 const planBatchRules = `Continue generating the next batch of steps for this learning plan, strictly following the previous batch context and the assigned roadmap phases/budget below.
-- Generate ONLY the steps for the assigned phases/part (close to batch.targetSteps, never exceeding batch.maxSteps). Do NOT repeat steps already covered in previousStepsSummary.
+- Generate ONLY the steps for budget.assignedPhases / this part (close to budget.targetSessions, never exceeding budget.maxSteps). Do NOT repeat steps already covered in previousStepsSummary.
 - Preserve exact phaseIndex and phaseTitle for every assigned phase, include all key topics (except solidly verified concepts with high confidence or user override), turn phase review questions into recap/exercise prompts at phase end, and weave assigned practice projects into milestone exercises.
 - Each step is one study session of about dailyMinutes (within 30%), at most 6 tasks, ending with recap or exercise. Keep hint and solution concise (1–3 sentences).
 - Use read only with a real documentPosition from documents; otherwise use lesson with a clear focus brief. Never leak internal concept keys (c1, c2…) in learner-facing text.
@@ -105,6 +105,7 @@ type PlanBudget struct {
 	ScopeMode         string `json:"scopeMode"`
 	FeasibilityStatus string `json:"feasibilityStatus,omitempty"`
 	TargetSessions    int    `json:"targetSessions"`
+	TotalPlanSessions int    `json:"totalPlanSessions,omitempty"`
 	MaxSteps          int    `json:"maxSteps"`
 	AssignedPhases    []int  `json:"assignedPhases,omitempty"`
 	BatchPart         int    `json:"batchPart,omitempty"`
