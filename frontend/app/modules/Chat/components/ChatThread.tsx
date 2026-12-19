@@ -529,7 +529,7 @@ export const ChatThread = ({conversationId, className}: ChatThreadProps) => {
               onKeyDown={handleKeyDown}
               placeholder="پیامی بنویس… (Enter ارسال، Shift+Enter خط جدید)"
               aria-label="متن پیام"
-              className="max-h-36 min-h-11 w-full resize-none rounded-2xl border border-line bg-paper px-4 py-2.5 text-sm leading-relaxed text-ink transition outline-none placeholder:text-ink-soft/70 focus:border-ink"
+              className="block max-h-36 min-h-11 w-full resize-none rounded-2xl border border-line bg-paper px-4 py-2.5 text-sm leading-relaxed text-ink transition outline-none placeholder:text-ink-soft/70 focus:border-ink"
             />
             {draft.length > 1800 && (
               <span className="absolute end-3 bottom-1.5 text-[10px] font-bold text-ink-soft">
