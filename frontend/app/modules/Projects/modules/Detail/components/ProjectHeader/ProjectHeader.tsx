@@ -18,6 +18,13 @@ import {
   X
 } from 'lucide-react';
 import {type FormEvent, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {
+  Button as AriaButton,
+  Dialog as AriaDialog,
+  Heading,
+  Modal,
+  ModalOverlay
+} from 'react-aria-components';
 
 import {getGetPlanQueryKey} from '@API/Proxy/endpoints/plan/plan';
 import {
@@ -44,6 +51,7 @@ import {Button} from '@components/ui/Button';
 import {Chip} from '@components/ui/Chip';
 import {Dialog} from '@components/ui/Dialog';
 import {PageTitle} from '@components/ui/PageTitle';
+import {Select} from '@components/ui/Select';
 import {ApiError} from '@libs/Http';
 
 import {ConvertProjectToGroupDialog} from './ConvertProjectToGroupDialog';
@@ -129,12 +137,15 @@ export const ProjectHeader = ({
 
   useEffect(() => {
     if (!isMenuOpen) return;
+    const isDesktop = () => window.matchMedia('(min-width: 640px)').matches;
     const handlePointerDown = (event: MouseEvent) => {
+      if (!isDesktop()) return;
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setIsMenuOpen(false);
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isDesktop()) return;
       if (event.key === 'Escape') setIsMenuOpen(false);
     };
     document.addEventListener('mousedown', handlePointerDown);
@@ -291,6 +302,132 @@ export const ProjectHeader = ({
     }
   };
 
+  const menuItems = (
+    <>
+      <button
+        type="button"
+        role="menuitem"
+        onClick={startEditing}
+        className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ink transition hover:bg-paper sm:h-9 sm:gap-2.5"
+      >
+        <Pencil className="size-4 text-ink-soft" />
+        تغییر نام
+      </button>
+
+      <button
+        type="button"
+        role="menuitem"
+        onClick={openPriorityDialog}
+        className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ink transition hover:bg-paper sm:h-9 sm:gap-2.5"
+      >
+        <Flag className="size-4 text-ink-soft" />
+        تنظیم اولویت
+      </button>
+
+      {project.status === 'queued' && (
+        <button
+          type="button"
+          role="menuitem"
+          disabled={updateProject.isPending}
+          onClick={() => void handleStartFromQueue()}
+          className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ink transition hover:bg-paper disabled:opacity-50 sm:h-9 sm:gap-2.5"
+        >
+          <Play className="size-4 text-accent" />
+          شروع از صف
+        </button>
+      )}
+
+      {project.status !== 'archived' && (
+        <button
+          type="button"
+          role="menuitem"
+          onClick={openQueueDialog}
+          className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ink transition hover:bg-paper sm:h-9 sm:gap-2.5"
+        >
+          <Clock className="size-4 text-ink-soft" />
+          {project.status === 'queued' ? 'تنظیمات صف' : 'انتقال به صف'}
+        </button>
+      )}
+
+      <button
+        type="button"
+        role="menuitem"
+        disabled={updateProject.isPending}
+        onClick={() => void handleTogglePin()}
+        className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ink transition hover:bg-paper disabled:opacity-50 sm:h-9 sm:gap-2.5"
+      >
+        {project.pinned ? (
+          <>
+            <PinOff className="size-4 text-ink-soft" />
+            برداشتن پین از منو
+          </>
+        ) : (
+          <>
+            <Pin className="size-4 text-ink-soft" />
+            پین کردن در منو
+          </>
+        )}
+      </button>
+
+      {hasCompletedAssessment && (
+        <Link
+          to="/projects/$projectId/assessment"
+          params={{projectId: project.id}}
+          role="menuitem"
+          onClick={() => setIsMenuOpen(false)}
+          className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ink transition hover:bg-paper sm:h-9 sm:gap-2.5"
+        >
+          <Compass className="size-4 text-ink-soft" />
+          نتیجه‌ی تعیین سطح
+        </Link>
+      )}
+
+      {canRebuildPlan && (
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            setIsMenuOpen(false);
+            setIsRebuildOpen(true);
+          }}
+          className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ink transition hover:bg-paper sm:h-9 sm:gap-2.5"
+        >
+          <RefreshCw className="size-4 text-ink-soft" />
+          ساختن دوباره‌ی برنامه
+        </button>
+      )}
+
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => {
+          setIsMenuOpen(false);
+          setIsConvertOpen(true);
+        }}
+        className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-semibold text-ink transition hover:bg-paper sm:h-9 sm:gap-2.5"
+      >
+        <Users className="size-4 text-ink-soft" />
+        تبدیل به گروه
+      </button>
+
+      <div className="my-1 border-t border-line/70" />
+
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => {
+          setIsMenuOpen(false);
+          setDeleteError(null);
+          setIsDeleteOpen(true);
+        }}
+        className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-semibold text-danger transition hover:bg-danger-soft sm:h-9 sm:gap-2.5"
+      >
+        <Trash2 className="size-4" />
+        حذف پروژه
+      </button>
+    </>
+  );
+
   const menuButton = (
     <div ref={menuRef} className="relative">
       <button
@@ -306,131 +443,51 @@ export const ProjectHeader = ({
       {isMenuOpen && (
         <div
           role="menu"
-          className="absolute end-0 top-11 z-20 min-w-52 rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
+          className="motion-popover absolute end-0 top-11 z-20 hidden min-w-52 rounded-2xl border border-line bg-surface p-1.5 shadow-lg sm:block"
         >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={startEditing}
-            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
-          >
-            <Pencil className="size-4 text-ink-soft" />
-            تغییر نام
-          </button>
-
-          <button
-            type="button"
-            role="menuitem"
-            onClick={openPriorityDialog}
-            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
-          >
-            <Flag className="size-4 text-ink-soft" />
-            تنظیم اولویت
-          </button>
-
-          {project.status === 'queued' && (
-            <button
-              type="button"
-              role="menuitem"
-              disabled={updateProject.isPending}
-              onClick={() => void handleStartFromQueue()}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper disabled:opacity-50"
-            >
-              <Play className="size-4 text-accent" />
-              شروع از صف
-            </button>
-          )}
-
-          {project.status !== 'archived' && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={openQueueDialog}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
-            >
-              <Clock className="size-4 text-ink-soft" />
-              {project.status === 'queued' ? 'تنظیمات صف' : 'انتقال به صف'}
-            </button>
-          )}
-
-          <button
-            type="button"
-            role="menuitem"
-            disabled={updateProject.isPending}
-            onClick={() => void handleTogglePin()}
-            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper disabled:opacity-50"
-          >
-            {project.pinned ? (
-              <>
-                <PinOff className="size-4 text-ink-soft" />
-                برداشتن پین از منو
-              </>
-            ) : (
-              <>
-                <Pin className="size-4 text-ink-soft" />
-                پین کردن در منو
-              </>
-            )}
-          </button>
-
-          {hasCompletedAssessment && (
-            <Link
-              to="/projects/$projectId/assessment"
-              params={{projectId: project.id}}
-              role="menuitem"
-              onClick={() => setIsMenuOpen(false)}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
-            >
-              <Compass className="size-4 text-ink-soft" />
-              نتیجه‌ی تعیین سطح
-            </Link>
-          )}
-
-          {canRebuildPlan && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setIsMenuOpen(false);
-                setIsRebuildOpen(true);
-              }}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
-            >
-              <RefreshCw className="size-4 text-ink-soft" />
-              ساختن دوباره‌ی برنامه
-            </button>
-          )}
-
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setIsMenuOpen(false);
-              setIsConvertOpen(true);
-            }}
-            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
-          >
-            <Users className="size-4 text-ink-soft" />
-            تبدیل به گروه
-          </button>
-
-          <div className="my-1 border-t border-line/70" />
-
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setIsMenuOpen(false);
-              setDeleteError(null);
-              setIsDeleteOpen(true);
-            }}
-            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-danger transition hover:bg-red-50"
-          >
-            <Trash2 className="size-4" />
-            حذف پروژه
-          </button>
+          {menuItems}
         </div>
       )}
+
+      <ModalOverlay
+        isOpen={isMenuOpen}
+        onOpenChange={setIsMenuOpen}
+        isDismissable
+        className="motion-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:hidden"
+      >
+        <Modal className="motion-sheet flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-line bg-surface text-ink shadow-2xl outline-none">
+          <AriaDialog aria-label="منوی پروژه" className="flex min-h-0 flex-1 flex-col outline-none">
+            {({close}) => (
+              <>
+                <div className="flex shrink-0 justify-center pt-2.5 pb-1" aria-hidden="true">
+                  <span className="h-1 w-10 rounded-full bg-line" />
+                </div>
+
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line/80 px-5 pt-1.5 pb-3">
+                  <Heading slot="title" className="text-base font-black text-ink">
+                    منوی پروژه
+                  </Heading>
+                  <AriaButton
+                    type="button"
+                    onPress={close}
+                    aria-label="بستن"
+                    className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-line/80 bg-paper/70 text-ink-soft transition-colors outline-none hover:bg-ink/5 pressed:scale-95 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
+                  >
+                    <X className="size-4" />
+                  </AriaButton>
+                </div>
+
+                <div
+                  role="menu"
+                  className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+                >
+                  {menuItems}
+                </div>
+              </>
+            )}
+          </AriaDialog>
+        </Modal>
+      </ModalOverlay>
     </div>
   );
 
@@ -626,22 +683,16 @@ export const ProjectHeader = ({
         description="پروژه‌های در صف در برنامه‌ی امروزت نمایش داده نمی‌شوند تا وقتی خودت شروعشان کنی یا پروژه‌ی پیش‌نیازشان تمام شود."
       >
         <div className="flex flex-col gap-4">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-bold text-ink">شروع خودکار بعد از اتمام پروژه‌ی (اختیاری)</span>
-            <select
-              value={startAfterDraft}
-              disabled={updateProject.isPending}
-              onChange={(event) => setStartAfterDraft(event.target.value)}
-              className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink outline-none transition focus:border-ink disabled:opacity-60"
-            >
-              <option value="">بدون پیش‌نیاز (فقط در صف بماند)</option>
-              {prerequisiteOptions.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="شروع خودکار بعد از اتمام پروژه‌ی (اختیاری)"
+            value={startAfterDraft || '__none__'}
+            isDisabled={updateProject.isPending}
+            onChange={(val) => setStartAfterDraft(val === '__none__' ? '' : val)}
+            options={[
+              {id: '__none__', label: 'بدون پیش‌نیاز (فقط در صف بماند)'},
+              ...prerequisiteOptions.map((item) => ({id: item.id, label: item.title}))
+            ]}
+          />
 
           {queueError && (
             <div className="flex items-start gap-2 rounded-2xl border border-danger/20 bg-red-50 px-4 py-3 text-sm text-danger">

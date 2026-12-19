@@ -24,7 +24,7 @@ export const getReaderSettingsResponseRuledDefault = false;
 export const getReaderSettingsResponseTranslateToDefault = `fa`;
 
 export const GetReaderSettingsResponse = zod.object({
-  "theme": zod.enum(['light', 'sepia', 'night', 'contrast', 'green']).describe('«روشن», «کاغذی», «شب», «کنتراست بالا», «سبز چشم‌نواز»'),
+  "theme": zod.enum(['light', 'sepia', 'night', 'midnight', 'forest', 'oled', 'contrast', 'green']).describe('«روشن», «کاغذی», «شب», «نیمه‌شب», «جنگل شب», «مشکی خالص», «کنتراست بالا», «سبز چشم‌نواز»'),
   "faFont": zod.enum(['pelak', 'vazirmatn', 'iranyekanx', 'yekanbakh', 'peyda', 'dana']).describe('Font for Persian/Arabic script'),
   "latinFont": zod.enum(['inter', 'literata', 'system']).describe('Font for Latin script (English documents, terms)'),
   "fontSize": zod.int().min(getReaderSettingsResponseFontSizeMin).max(getReaderSettingsResponseFontSizeMax).describe('CSS pixels'),
@@ -47,7 +47,7 @@ export const putReaderSettingsBodyRuledDefault = false;
 export const putReaderSettingsBodyTranslateToDefault = `fa`;
 
 export const PutReaderSettingsBody = zod.object({
-  "theme": zod.enum(['light', 'sepia', 'night', 'contrast', 'green']).describe('«روشن», «کاغذی», «شب», «کنتراست بالا», «سبز چشم‌نواز»'),
+  "theme": zod.enum(['light', 'sepia', 'night', 'midnight', 'forest', 'oled', 'contrast', 'green']).describe('«روشن», «کاغذی», «شب», «نیمه‌شب», «جنگل شب», «مشکی خالص», «کنتراست بالا», «سبز چشم‌نواز»'),
   "faFont": zod.enum(['pelak', 'vazirmatn', 'iranyekanx', 'yekanbakh', 'peyda', 'dana']).describe('Font for Persian/Arabic script'),
   "latinFont": zod.enum(['inter', 'literata', 'system']).describe('Font for Latin script (English documents, terms)'),
   "fontSize": zod.int().min(putReaderSettingsBodyFontSizeMin).max(putReaderSettingsBodyFontSizeMax).describe('CSS pixels'),
@@ -67,7 +67,7 @@ export const putReaderSettingsResponseRuledDefault = false;
 export const putReaderSettingsResponseTranslateToDefault = `fa`;
 
 export const PutReaderSettingsResponse = zod.object({
-  "theme": zod.enum(['light', 'sepia', 'night', 'contrast', 'green']).describe('«روشن», «کاغذی», «شب», «کنتراست بالا», «سبز چشم‌نواز»'),
+  "theme": zod.enum(['light', 'sepia', 'night', 'midnight', 'forest', 'oled', 'contrast', 'green']).describe('«روشن», «کاغذی», «شب», «نیمه‌شب», «جنگل شب», «مشکی خالص», «کنتراست بالا», «سبز چشم‌نواز»'),
   "faFont": zod.enum(['pelak', 'vazirmatn', 'iranyekanx', 'yekanbakh', 'peyda', 'dana']).describe('Font for Persian/Arabic script'),
   "latinFont": zod.enum(['inter', 'literata', 'system']).describe('Font for Latin script (English documents, terms)'),
   "fontSize": zod.int().min(putReaderSettingsResponseFontSizeMin).max(putReaderSettingsResponseFontSizeMax).describe('CSS pixels'),

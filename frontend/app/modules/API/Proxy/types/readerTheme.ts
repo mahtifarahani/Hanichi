@@ -10,7 +10,7 @@
  */
 
 /**
- * «روشن», «کاغذی», «شب», «کنتراست بالا», «سبز چشم‌نواز»
+ * «روشن», «کاغذی», «شب», «نیمه‌شب», «جنگل شب», «مشکی خالص», «کنتراست بالا», «سبز چشم‌نواز»
  */
 export type ReaderTheme = typeof ReaderTheme[keyof typeof ReaderTheme];
 
@@ -19,6 +19,9 @@ export const ReaderTheme = {
   light: 'light',
   sepia: 'sepia',
   night: 'night',
+  midnight: 'midnight',
+  forest: 'forest',
+  oled: 'oled',
   contrast: 'contrast',
   green: 'green',
 } as const;

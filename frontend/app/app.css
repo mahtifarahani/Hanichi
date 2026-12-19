@@ -321,6 +321,84 @@ html[data-theme='night'] {
   --reader-reread-underline: rgba(96, 165, 250, 0.78);
 }
 
+html[data-theme='midnight'] {
+  color-scheme: dark;
+  --color-paper: #0f172a;
+  --color-surface: #182235;
+  --color-ink: #e5edf8;
+  --color-ink-soft: #94a7c4;
+  --color-line: #263449;
+  --color-accent: #38bdf8;
+  --color-accent-soft: rgba(56, 189, 248, 0.18);
+  --color-on-accent: #0b1220;
+  --color-danger: #fb7185;
+  --color-danger-soft: rgba(251, 113, 133, 0.16);
+  --color-success: #34d399;
+  --color-success-soft: rgba(52, 211, 153, 0.16);
+
+  --reader-hl-yellow: rgba(250, 204, 21, 0.24);
+  --reader-hl-green: rgba(52, 211, 153, 0.22);
+  --reader-hl-blue: rgba(56, 189, 248, 0.26);
+  --reader-hl-pink: rgba(244, 114, 182, 0.24);
+  --reader-hl-orange: rgba(251, 146, 60, 0.25);
+  --reader-weak-bg: rgba(251, 113, 133, 0.16);
+  --reader-weak-underline: rgba(251, 113, 133, 0.78);
+  --reader-reread-bg: rgba(56, 189, 248, 0.16);
+  --reader-reread-underline: rgba(56, 189, 248, 0.78);
+}
+
+html[data-theme='forest'] {
+  color-scheme: dark;
+  --color-paper: #101914;
+  --color-surface: #18251e;
+  --color-ink: #e3efe7;
+  --color-ink-soft: #8fa899;
+  --color-line: #273a30;
+  --color-accent: #34d399;
+  --color-accent-soft: rgba(52, 211, 153, 0.18);
+  --color-on-accent: #0b1610;
+  --color-danger: #f87171;
+  --color-danger-soft: rgba(248, 113, 113, 0.16);
+  --color-success: #4ade80;
+  --color-success-soft: rgba(74, 222, 128, 0.16);
+
+  --reader-hl-yellow: rgba(250, 204, 21, 0.24);
+  --reader-hl-green: rgba(52, 211, 153, 0.24);
+  --reader-hl-blue: rgba(96, 165, 250, 0.24);
+  --reader-hl-pink: rgba(244, 114, 182, 0.22);
+  --reader-hl-orange: rgba(251, 146, 60, 0.25);
+  --reader-weak-bg: rgba(248, 113, 113, 0.16);
+  --reader-weak-underline: rgba(248, 113, 113, 0.78);
+  --reader-reread-bg: rgba(96, 165, 250, 0.16);
+  --reader-reread-underline: rgba(96, 165, 250, 0.78);
+}
+
+html[data-theme='oled'] {
+  color-scheme: dark;
+  --color-paper: #000000;
+  --color-surface: #111113;
+  --color-ink: #f4f4f6;
+  --color-ink-soft: #9a9aa6;
+  --color-line: #26262b;
+  --color-accent: #f59e0b;
+  --color-accent-soft: rgba(245, 158, 11, 0.18);
+  --color-on-accent: #0a0a0b;
+  --color-danger: #f87171;
+  --color-danger-soft: rgba(248, 113, 113, 0.18);
+  --color-success: #4ade80;
+  --color-success-soft: rgba(74, 222, 128, 0.18);
+
+  --reader-hl-yellow: rgba(250, 204, 21, 0.28);
+  --reader-hl-green: rgba(74, 222, 128, 0.24);
+  --reader-hl-blue: rgba(96, 165, 250, 0.26);
+  --reader-hl-pink: rgba(244, 114, 182, 0.25);
+  --reader-hl-orange: rgba(251, 146, 60, 0.28);
+  --reader-weak-bg: rgba(248, 113, 113, 0.18);
+  --reader-weak-underline: rgba(248, 113, 113, 0.82);
+  --reader-reread-bg: rgba(96, 165, 250, 0.18);
+  --reader-reread-underline: rgba(96, 165, 250, 0.82);
+}
+
 html[data-theme='contrast'] {
   color-scheme: light;
   --color-paper: #ffffff;

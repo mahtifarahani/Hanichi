@@ -29,10 +29,19 @@ export type ThemeSwatch = {
 export const THEME_SWATCHES: Record<ReaderTheme, ThemeSwatch> = {
   light: {bg: '#f6f2ea', text: '#1d1b22', accent: '#e8590c', swatchRing: '#d5cbb9'},
   sepia: {bg: '#f3ebd8', text: '#382c1e', accent: '#b85214', swatchRing: '#cbb996'},
-  night: {bg: '#16181d', text: '#e6e8ee', accent: '#f28749', swatchRing: '#444b5a'},
+  green: {bg: '#e7f0e6', text: '#1c2b20', accent: '#236b3e', swatchRing: '#a9c5a4'},
   contrast: {bg: '#ffffff', text: '#000000', accent: '#a83600', swatchRing: '#000000'},
-  green: {bg: '#e7f0e6', text: '#1c2b20', accent: '#236b3e', swatchRing: '#a9c5a4'}
+  night: {bg: '#16181d', text: '#e6e8ee', accent: '#f28749', swatchRing: '#444b5a'},
+  midnight: {bg: '#0f172a', text: '#e5edf8', accent: '#38bdf8', swatchRing: '#334866'},
+  forest: {bg: '#101914', text: '#e3efe7', accent: '#34d399', swatchRing: '#355041'},
+  oled: {bg: '#000000', text: '#f4f4f6', accent: '#f59e0b', swatchRing: '#3a3a42'}
 };
+
+export const DARK_THEMES = new Set<string>(['night', 'midnight', 'forest', 'oled']);
+
+export function isDarkTheme(theme: string | null | undefined): boolean {
+  return Boolean(theme && DARK_THEMES.has(theme));
+}
 
 export const HIGHLIGHT_DOT_COLORS: Record<HighlightColor, string> = {
   yellow: '#eab308',
@@ -52,7 +61,16 @@ export const WIDTH_MAP: Record<ReaderSettings['width'], string> = {
 
 export const READER_WIDTH_CH = WIDTH_MAP;
 
-const VALID_THEMES = new Set<ReaderTheme>(['light', 'sepia', 'night', 'contrast', 'green']);
+const VALID_THEMES = new Set<ReaderTheme>([
+  'light',
+  'sepia',
+  'green',
+  'contrast',
+  'night',
+  'midnight',
+  'forest',
+  'oled'
+]);
 const VALID_FA_FONTS = new Set<ReaderSettings['faFont']>([
   'pelak',
   'vazirmatn',

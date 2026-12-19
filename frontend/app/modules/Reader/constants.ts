@@ -12,9 +12,12 @@ import type {
 export const THEME_META: ThemeMetaMap = {
   light: {label: 'روشن', emoji: '☀️', hint: 'برای روز و نور زیاد'},
   sepia: {label: 'کاغذی', emoji: '📜', hint: 'حس کاغذ، نرم و آرام'},
-  night: {label: 'شب', emoji: '🌙', hint: 'برای شب و نور کم'},
+  green: {label: 'سبز چشم‌نواز', emoji: '🌿', hint: 'نرم و راحت برای چشم'},
   contrast: {label: 'کنتراست بالا', emoji: '🌗', hint: 'متن پررنگ‌تر و خواناتر'},
-  green: {label: 'سبز چشم‌نواز', emoji: '🌿', hint: 'نرم و راحت برای چشم'}
+  night: {label: 'شب', emoji: '🌙', hint: 'تیره و گرم برای شب'},
+  midnight: {label: 'نیمه‌شب', emoji: '🌌', hint: 'سرمه‌ای عمیق برای تمرکز شبانه'},
+  forest: {label: 'جنگل شب', emoji: '🌲', hint: 'سبز تیره و آرامش‌بخش'},
+  oled: {label: 'مشکی خالص', emoji: '🖤', hint: 'سیاه کامل مناسب نمایشگرهای OLED'}
 };
 
 /** How each Persian font choice is shown in the settings panel. */

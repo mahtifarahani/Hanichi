@@ -24,6 +24,7 @@ import {useEffect, useRef, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
 import type {CodeLanguage} from '@API/Proxy/types';
+import {isDarkTheme} from '@Reader/utils/themes';
 
 export type CodeEditorProps = {
   value: string;
@@ -155,7 +156,7 @@ function getLanguageExtension(language: CodeLanguage): Extension {
 
 function readIsNightTheme(): boolean {
   if (typeof document === 'undefined') return false;
-  return document.documentElement.getAttribute('data-theme') === 'night';
+  return isDarkTheme(document.documentElement.getAttribute('data-theme'));
 }
 
 export default function CodeEditorInner({

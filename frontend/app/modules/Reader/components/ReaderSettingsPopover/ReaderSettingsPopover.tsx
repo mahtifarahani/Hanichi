@@ -18,7 +18,7 @@ import type {ReaderSettings, ReaderTheme, TranslationLang} from '@API/Proxy/type
 
 import {Select} from '@components/ui/Select';
 import {Switch} from '@components/ui/Switch';
-import {THEME_ICONS} from '@components/widget/AppBar/themeOptions';
+import {THEME_ICONS, THEME_ORDER} from '@components/widget/AppBar/themeOptions';
 import {useAppearance} from '@libs/Appearance';
 import {toFaNumber} from '@utils/number';
 
@@ -32,7 +32,7 @@ import {
 } from '../../constants';
 import {FA_FONT_FAMILY, THEME_SWATCHES} from '../../utils/themes';
 
-const THEMES: ReaderTheme[] = ['light', 'sepia', 'night', 'contrast', 'green'];
+const THEMES: readonly ReaderTheme[] = THEME_ORDER;
 const FA_FONTS: ReaderSettings['faFont'][] = [
   'pelak',
   'vazirmatn',
@@ -82,7 +82,7 @@ export const ReaderSettingsControls = ({settings, onUpdate, className}: ReaderSe
         className="flex flex-col gap-2"
       >
         <Label className="text-xs font-bold text-ink-soft">رنگ صفحه</Label>
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-4 gap-2.5">
           {THEMES.map((themeKey) => {
             const swatch = THEME_SWATCHES[themeKey];
             const meta = THEME_META[themeKey];
