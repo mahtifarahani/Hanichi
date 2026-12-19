@@ -12,7 +12,9 @@ import {
   Lightbulb,
   ListChecks,
   Loader2,
+  MessageSquare,
   RefreshCw,
+  Star,
   Undo2
 } from 'lucide-react';
 import {useEffect, useMemo, useRef, useState} from 'react';
@@ -704,15 +706,78 @@ function TaskPage() {
 
       <TaskExamplesPanel taskId={task.id} className="mt-2" />
 
-      <StepFeedbackCard
-        stepId={task.stepId}
-        projectId={task.projectId}
-        taskId={task.id}
-        initialFeedback={task.stepFeedback}
-        className="mt-2"
-      />
+      <Disclosure className="mt-2 overflow-hidden rounded-card border border-amber-200/70 bg-amber-50/30">
+        {({isExpanded}) => (
+          <>
+            <AriaButton
+              slot="trigger"
+              className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-start transition outline-none hover:bg-amber-50/60 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent/30"
+            >
+              <span className="inline-flex items-center gap-2 text-sm font-bold text-ink">
+                <Star className="size-4 text-amber-500" aria-hidden="true" />
+                {task.stepFeedback ? 'بازخورد این قدم' : 'ثبت بازخورد'}
+                {task.stepFeedback && (
+                  <Badge
+                    variant="neutral"
+                    className="border-amber-200/80 bg-amber-50/80 text-amber-700"
+                    aria-label={`امتیاز ${toFaNumber(task.stepFeedback.rating)} از ۵`}
+                  >
+                    <Star className="size-3 fill-amber-400 text-amber-500" aria-hidden="true" />
+                    {toFaNumber(task.stepFeedback.rating)}
+                  </Badge>
+                )}
+              </span>
+              <ChevronDown
+                className={cn(
+                  'size-4 text-ink-soft transition-transform duration-200',
+                  isExpanded && 'rotate-180'
+                )}
+              />
+            </AriaButton>
+            <DisclosurePanel className="border-t border-amber-200/70 px-5 py-4">
+              <StepFeedbackCard
+                stepId={task.stepId}
+                projectId={task.projectId}
+                taskId={task.id}
+                initialFeedback={task.stepFeedback}
+                className="border-0 bg-transparent p-0 shadow-none sm:p-0"
+              />
+            </DisclosurePanel>
+          </>
+        )}
+      </Disclosure>
 
-      <StepCommentsSection stepId={task.stepId} projectId={task.projectId} />
+      <Disclosure className="overflow-hidden rounded-card border border-line bg-surface">
+        {({isExpanded}) => (
+          <>
+            <AriaButton
+              slot="trigger"
+              className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-start transition outline-none hover:bg-paper/60 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent/30"
+            >
+              <span className="inline-flex items-center gap-2 text-sm font-bold text-ink">
+                <MessageSquare className="size-4 text-accent" aria-hidden="true" />
+                دیدگاه‌ها و پرسش‌های این قدم
+              </span>
+              <ChevronDown
+                className={cn(
+                  'size-4 text-ink-soft transition-transform duration-200',
+                  isExpanded && 'rotate-180'
+                )}
+              />
+            </AriaButton>
+            <DisclosurePanel className="border-t border-line px-5 py-4">
+              {isExpanded && (
+                <StepCommentsSection
+                  stepId={task.stepId}
+                  projectId={task.projectId}
+                  compact
+                  hideHeader
+                />
+              )}
+            </DisclosurePanel>
+          </>
+        )}
+      </Disclosure>
 
       {showReflectionPrompt && (
         <TaskReflectionPrompt

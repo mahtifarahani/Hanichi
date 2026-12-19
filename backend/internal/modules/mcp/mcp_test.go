@@ -470,3 +470,74 @@ func TestMCPInitiatedPlanPrefersAgentInAutoMode(t *testing.T) {
 		t.Fatalf("write-only MCP token must not set prefer_agent=true")
 	}
 }
+
+func TestGenerateAllContentViaMCP(t *testing.T) {
+	s, svc, user := setup(t, ai.Config{})
+	ctx := t.Context()
+	project, planID := readyPlan(t, s, user)
+	// Add two lessons whose combined duration far exceeds the 14-day prepare_ahead cap, plus an exercise.
+	addLesson(t, s, user, planID, 1, 600, "none", nil)
+	addLesson(t, s, user, planID, 2, 600, "none", nil)
+	step3 := insertID(t, s, "INSERT INTO plan_steps (user_id,plan_id,position,title,summary) VALUES ($1,$2,3,'گام ۳','خلاصه')", user, planID)
+	insertID(t, s, `INSERT INTO plan_tasks (user_id,plan_id,step_id,position,kind,title,minutes) VALUES ($1,$2,$3,1,'exercise','تمرین نمونه',60)`, user, planID, step3)
+
+	h := StreamHandler(s, svc, quiet)
+	readOnly := tokenFor(t, s, user, api.McpScopeRead)
+	genToken := tokenFor(t, s, user, api.McpScopeRead, api.McpScopeGenerate)
+
+	// get_share_readiness works with read scope and reports all missing items.
+	readinessResp := rpc(h, readOnly.Secret, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_share_readiness","arguments":{"projectId":"`+project.String()+`"}}}`)
+	if readinessResp.Code != http.StatusOK || strings.Contains(readinessResp.Body.String(), `"isError":true`) {
+		t.Fatalf("get_share_readiness failed: %d %s", readinessResp.Code, readinessResp.Body.String())
+	}
+	if !strings.Contains(readinessResp.Body.String(), `"ready":false`) || !strings.Contains(readinessResp.Body.String(), `"total":2`) {
+		t.Fatalf("unexpected readiness body: %s", readinessResp.Body.String())
+	}
+
+	// generate_all_content requires generate scope.
+	deniedResp := rpc(h, readOnly.Secret, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"generate_all_content","arguments":{"projectId":"`+project.String()+`"}}}`)
+	if deniedResp.Code != http.StatusOK || !strings.Contains(deniedResp.Body.String(), `"error"`) {
+		t.Fatalf("expected scope error for read-only token, got %d %s", deniedResp.Code, deniedResp.Body.String())
+	}
+
+	// generate_all_content with generate scope queues all lessons and exercises with prefer_agent=true.
+	genResp := rpc(h, genToken.Secret, `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"generate_all_content","arguments":{"projectId":"`+project.String()+`"}}}`)
+	if genResp.Code != http.StatusOK || strings.Contains(genResp.Body.String(), `"isError":true`) {
+		t.Fatalf("generate_all_content failed: %d %s", genResp.Code, genResp.Body.String())
+	}
+	if !strings.Contains(genResp.Body.String(), `"generating":2`) {
+		t.Fatalf("expected 2 generating lessons, got %s", genResp.Body.String())
+	}
+
+	rows, err := s.pool.Query(ctx, `SELECT kind, args FROM river_job WHERE kind IN ('lesson_generate', 'exercise_generate')`)
+	if err != nil {
+		t.Fatalf("query river_job: %v", err)
+	}
+	defer rows.Close()
+	var lessonJobs, exerciseJobs int
+	for rows.Next() {
+		var kind string
+		var argsRaw []byte
+		if err := rows.Scan(&kind, &argsRaw); err != nil {
+			t.Fatal(err)
+		}
+		var flags struct {
+			PreferAgent bool `json:"prefer_agent"`
+		}
+		if err := json.Unmarshal(argsRaw, &flags); err != nil {
+			t.Fatalf("unmarshal %s args: %v", kind, err)
+		}
+		if !flags.PreferAgent {
+			t.Fatalf("expected prefer_agent=true on %s job, got %s", kind, string(argsRaw))
+		}
+		switch kind {
+		case "lesson_generate":
+			lessonJobs++
+		case "exercise_generate":
+			exerciseJobs++
+		}
+	}
+	if lessonJobs != 2 || exerciseJobs != 1 {
+		t.Fatalf("expected 2 lesson jobs and 1 exercise job, got %d lessons and %d exercises", lessonJobs, exerciseJobs)
+	}
+}
