@@ -24,8 +24,8 @@ VALUES ($1, $2, $3,
         $8::int,
         $9::int,
         $10::date)
-RETURNING id, user_id, title, goal, status, start_after_project_id, title_generated, created_at, updated_at, pinned_at, urgency, importance,
-          daily_minutes, study_days_per_week, target_date
+RETURNING id, user_id, title, goal, status, title_generated, created_at, updated_at, pinned_at, urgency, importance,
+          daily_minutes, study_days_per_week, target_date, start_after_project_id
 `
 
 type CreateProjectParams struct {
@@ -62,7 +62,6 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		&i.Title,
 		&i.Goal,
 		&i.Status,
-		&i.StartAfterProjectID,
 		&i.TitleGenerated,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -72,6 +71,7 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		&i.DailyMinutes,
 		&i.StudyDaysPerWeek,
 		&i.TargetDate,
+		&i.StartAfterProjectID,
 	)
 	return i, err
 }
@@ -269,22 +269,6 @@ func (q *Queries) GetProject(ctx context.Context, arg GetProjectParams) (GetProj
 	return i, err
 }
 
-const getProjectStartAfter = `-- name: GetProjectStartAfter :one
-SELECT start_after_project_id FROM projects WHERE id = $1 AND user_id = $2
-`
-
-type GetProjectStartAfterParams struct {
-	ID     uuid.UUID
-	UserID uuid.UUID
-}
-
-func (q *Queries) GetProjectStartAfter(ctx context.Context, arg GetProjectStartAfterParams) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, getProjectStartAfter, arg.ID, arg.UserID)
-	var start_after_project_id pgtype.UUID
-	err := row.Scan(&start_after_project_id)
-	return start_after_project_id, err
-}
-
 const getProjectGoal = `-- name: GetProjectGoal :one
 SELECT goal, title_generated, urgency, importance, daily_minutes, study_days_per_week, target_date
 FROM projects WHERE id = $1 AND user_id = $2
@@ -318,6 +302,22 @@ func (q *Queries) GetProjectGoal(ctx context.Context, arg GetProjectGoalParams) 
 		&i.TargetDate,
 	)
 	return i, err
+}
+
+const getProjectStartAfter = `-- name: GetProjectStartAfter :one
+SELECT start_after_project_id FROM projects WHERE id = $1 AND user_id = $2
+`
+
+type GetProjectStartAfterParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) GetProjectStartAfter(ctx context.Context, arg GetProjectStartAfterParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, getProjectStartAfter, arg.ID, arg.UserID)
+	var start_after_project_id pgtype.UUID
+	err := row.Scan(&start_after_project_id)
+	return start_after_project_id, err
 }
 
 const getSource = `-- name: GetSource :one
@@ -626,6 +626,42 @@ func (q *Queries) RequeueFailedSource(ctx context.Context, arg RequeueFailedSour
 	return result.RowsAffected(), nil
 }
 
+const restoreProjectStatus = `-- name: RestoreProjectStatus :execrows
+UPDATE projects p
+SET status = CASE
+        WHEN EXISTS (
+            SELECT 1 FROM plans pl
+            JOIN plan_tasks t ON t.plan_id = pl.id AND t.user_id = pl.user_id
+            WHERE pl.project_id = p.id AND pl.user_id = p.user_id AND pl.status = 'ready' AND t.done_at IS NOT NULL
+        ) THEN 'active'
+        WHEN EXISTS (
+            SELECT 1 FROM plans pl
+            WHERE pl.project_id = p.id AND pl.user_id = p.user_id AND pl.status = 'ready'
+        ) THEN 'planned'
+        WHEN EXISTS (
+            SELECT 1 FROM assessments a
+            WHERE a.project_id = p.id AND a.user_id = p.user_id
+        ) THEN 'assessing'
+        ELSE 'draft'
+    END,
+    start_after_project_id = NULL,
+    updated_at = now()
+WHERE p.id = $1 AND p.user_id = $2
+`
+
+type RestoreProjectStatusParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) RestoreProjectStatus(ctx context.Context, arg RestoreProjectStatusParams) (int64, error) {
+	result, err := q.db.Exec(ctx, restoreProjectStatus, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const searchChunks = `-- name: SearchChunks :many
 SELECT c.id, c.document_id, d.title AS document_title, c.heading_path, c.content,
        ts_rank(c.tsv, websearch_to_tsquery('simple', $3::text))::float4 AS rank
@@ -718,42 +754,6 @@ type TouchProjectParams struct {
 func (q *Queries) TouchProject(ctx context.Context, arg TouchProjectParams) error {
 	_, err := q.db.Exec(ctx, touchProject, arg.ID, arg.UserID)
 	return err
-}
-
-const restoreProjectStatus = `-- name: RestoreProjectStatus :execrows
-UPDATE projects p
-SET status = CASE
-        WHEN EXISTS (
-            SELECT 1 FROM plans pl
-            JOIN plan_tasks t ON t.plan_id = pl.id AND t.user_id = pl.user_id
-            WHERE pl.project_id = p.id AND pl.user_id = p.user_id AND pl.status = 'ready' AND t.done_at IS NOT NULL
-        ) THEN 'active'
-        WHEN EXISTS (
-            SELECT 1 FROM plans pl
-            WHERE pl.project_id = p.id AND pl.user_id = p.user_id AND pl.status = 'ready'
-        ) THEN 'planned'
-        WHEN EXISTS (
-            SELECT 1 FROM assessments a
-            WHERE a.project_id = p.id AND a.user_id = p.user_id
-        ) THEN 'assessing'
-        ELSE 'draft'
-    END,
-    start_after_project_id = NULL,
-    updated_at = now()
-WHERE p.id = $1 AND p.user_id = $2
-`
-
-type RestoreProjectStatusParams struct {
-	ID     uuid.UUID
-	UserID uuid.UUID
-}
-
-func (q *Queries) RestoreProjectStatus(ctx context.Context, arg RestoreProjectStatusParams) (int64, error) {
-	result, err := q.db.Exec(ctx, restoreProjectStatus, arg.ID, arg.UserID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
 }
 
 const updateProject = `-- name: UpdateProject :one

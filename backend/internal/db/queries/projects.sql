@@ -10,8 +10,8 @@ VALUES ($1, $2, $3,
         sqlc.narg(daily_minutes)::int,
         sqlc.narg(study_days_per_week)::int,
         sqlc.narg(target_date)::date)
-RETURNING id, user_id, title, goal, status, start_after_project_id, title_generated, created_at, updated_at, pinned_at, urgency, importance,
-          daily_minutes, study_days_per_week, target_date;
+RETURNING id, user_id, title, goal, status, title_generated, created_at, updated_at, pinned_at, urgency, importance,
+          daily_minutes, study_days_per_week, target_date, start_after_project_id;
 
 -- name: ListProjects :many
 SELECT p.id, p.title, p.goal, p.status, p.start_after_project_id, sap.title AS start_after_project_title,
