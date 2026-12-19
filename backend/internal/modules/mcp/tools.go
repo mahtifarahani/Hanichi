@@ -178,7 +178,7 @@ func toolsFor(s *Service, svc Services) []tool {
 			func(ctx context.Context, u uuid.UUID, in askMemoryArgs) (askMemoryResult, error) {
 				return askMyMemory(ctx, svc.Learner, u, in.Question)
 			}),
-		bind("list_agent_jobs", "List pending and claimed AI generation jobs waiting for YOU (the connected MCP agent) to complete (concept mapping, assessment questions/grading, plans, lessons, quizzes, flashcards, exercises). Call this whenever an assessment/plan is loading or after start_assessment, submit_assessment, start_plan, or prepare_ahead.", read, none,
+		bind("list_agent_jobs", "List pending and claimed AI generation jobs waiting for YOU (the connected MCP agent) to complete (concept mapping, assessment questions/grading, plans, lessons, quizzes, flashcards, exercises). Call this whenever an assessment/plan is loading or after start_assessment, submit_assessment, start_plan, prepare_ahead, or generate_all_content.", read, none,
 			func(ctx context.Context, u uuid.UUID, _ noArgs) ([]api.AgentJob, error) {
 				return s.ListJobs(ctx, u)
 			}),
@@ -255,10 +255,18 @@ func toolsFor(s *Service, svc Services) []tool {
 				}
 				return out, err
 			}),
-		bind("prepare_ahead", "Queue lesson and practice generation for 1 to 14 study days.", generate,
+		bind("prepare_ahead", "Queue lesson and practice generation for 1 to 14 study days. To generate ALL remaining lessons and exercises for an entire project (e.g. before converting it into a group), use generate_all_content instead.", generate,
 			object(schema{"days": schema{"type": "integer", "minimum": 1, "maximum": 14}, "projectId": idField}, "days"),
 			func(ctx context.Context, u uuid.UUID, in prepareArgs) (prepareResult, error) {
 				return s.prepareAhead(ctx, svc.Practice, u, in.Days, in.ProjectID)
+			}),
+		bind("get_share_readiness", "Check whether a project’s plan, lessons, and exercises are all ready to convert the project into a shared group (returns ready/total counts and missing items).", read, project,
+			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.ShareReadiness, error) {
+				return svc.Plan.ShareReadiness(ctx, u, in.ProjectID)
+			}),
+		bind("generate_all_content", "Queue generation of ALL remaining lessons and exercises in a project so it becomes ready to convert into a shared group (not limited to 14 days like prepare_ahead). Immediately call list_agent_jobs, claim each pending job with get_agent_job, submit outputs with submit_agent_job, and re-check get_share_readiness until ready=true.", generate, project,
+			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.ShareReadiness, error) {
+				return svc.Plan.GenerateAllContent(ctx, u, in.ProjectID)
 			}),
 		bind("get_assessment", "Read a project’s current level assessment. If status is 'mapping', 'questioning', or 'grading', DO NOT just poll this tool — call list_agent_jobs immediately and claim/complete any pending agent job so the assessment advances.", read, project,
 			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.Assessment, error) {

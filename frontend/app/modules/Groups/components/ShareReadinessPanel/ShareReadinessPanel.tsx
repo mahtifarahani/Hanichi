@@ -178,6 +178,12 @@ export const ShareReadinessPanel = ({
 
   const isGenerating = generateAll.isPending || hasGeneratingContent(readiness);
   const hasFailed = hasFailedContent(readiness);
+  const totalMissingCount = Math.max(
+    Math.max(0, readiness.lessons.total - readiness.lessons.ready) +
+      Math.max(0, readiness.exercises.total - readiness.exercises.ready),
+    readiness.missing.length
+  );
+  const hiddenMissingCount = Math.max(0, totalMissingCount - readiness.missing.length);
 
   return (
     <div
@@ -225,7 +231,7 @@ export const ShareReadinessPanel = ({
                 slot="trigger"
                 className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-start text-xs font-bold text-ink transition outline-none hover:bg-paper/70 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent/30"
               >
-                <span>موارد باقی‌مانده ({toFaNumber(readiness.missing.length)})</span>
+                <span>موارد باقی‌مانده ({toFaNumber(totalMissingCount)})</span>
                 <ChevronDown
                   className={cn(
                     'size-4 text-ink-soft transition-transform duration-200 motion-reduce:transition-none',
@@ -234,8 +240,8 @@ export const ShareReadinessPanel = ({
                   aria-hidden="true"
                 />
               </AriaButton>
-              <DisclosurePanel className="motion-disclosure-panel border-t border-line">
-                <ul className="max-h-52 divide-y divide-line overflow-y-auto">
+              <DisclosurePanel className="motion-disclosure-panel">
+                <ul className="max-h-52 divide-y divide-line overflow-y-auto border-t border-line">
                   {readiness.missing.map((item) => (
                     <li key={item.taskId}>
                       <Link
@@ -260,6 +266,11 @@ export const ShareReadinessPanel = ({
                       </Link>
                     </li>
                   ))}
+                  {hiddenMissingCount > 0 && (
+                    <li className="bg-paper/50 px-3.5 py-2 text-center text-[11px] font-medium text-ink-soft">
+                      و {toFaNumber(hiddenMissingCount)} مورد دیگر…
+                    </li>
+                  )}
                 </ul>
               </DisclosurePanel>
             </>

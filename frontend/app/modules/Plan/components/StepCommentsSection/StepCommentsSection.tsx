@@ -54,6 +54,7 @@ export type StepCommentsSectionProps = {
   stepId: string;
   projectId: string;
   compact?: boolean;
+  hideHeader?: boolean;
 };
 
 type CommentItemProps = {
@@ -260,7 +261,12 @@ const CommentItem = ({
   );
 };
 
-export const StepCommentsSection = ({stepId, projectId, compact = false}: StepCommentsSectionProps) => {
+export const StepCommentsSection = ({
+  stepId,
+  projectId,
+  compact = false,
+  hideHeader = false
+}: StepCommentsSectionProps) => {
   const queryClient = useQueryClient();
   const isGroupProject = useIsGroupProject(projectId);
   const commentsQuery = useListStepComments(stepId);
@@ -391,17 +397,19 @@ export const StepCommentsSection = ({stepId, projectId, compact = false}: StepCo
 
   const content = (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <MessageSquare className="size-4 text-accent" aria-hidden="true" />
-          <h3 className={cn('font-black text-ink', compact ? 'text-sm' : 'text-base')}>
-            دیدگاه‌ها و پرسش‌های این قدم
-          </h3>
-          {comments.length > 0 && (
-            <span className="text-xs font-semibold text-ink-soft">({toFaNumber(comments.length)})</span>
-          )}
+      {!hideHeader && (
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <MessageSquare className="size-4 text-accent" aria-hidden="true" />
+            <h3 className={cn('font-black text-ink', compact ? 'text-sm' : 'text-base')}>
+              دیدگاه‌ها و پرسش‌های این قدم
+            </h3>
+            {comments.length > 0 && (
+              <span className="text-xs font-semibold text-ink-soft">({toFaNumber(comments.length)})</span>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {errorMessage && (
         <p role="alert" className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-xs font-semibold text-danger">

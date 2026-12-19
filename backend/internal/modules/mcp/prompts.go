@@ -20,6 +20,9 @@ var promptDefinitions = []prompt{
 	{Name: "prepare_next_days", Description: "Prepare upcoming learning content with your model.",
 		Arguments: []schema{{"name": "days", "description": "Study days, from 1 to 14 (default 3)"}, {"name": "projectId", "description": "Optional project UUID"}},
 		scopes:    []api.McpScope{api.McpScopeRead, api.McpScopeGenerate}},
+	{Name: "prepare_project_for_group", Description: "Generate all remaining lessons and exercises of a project so it is ready to convert into a shared group.",
+		Arguments: []schema{{"name": "projectId", "description": "Project UUID"}},
+		scopes:    []api.McpScope{api.McpScopeRead, api.McpScopeGenerate}},
 	{Name: "define_project", Description: "Define a learning goal and create a project.",
 		Arguments: []schema{{"name": "goal", "description": "Optional goal, topic, or URL"}},
 		scopes:    []api.McpScope{api.McpScopeWrite}},
@@ -59,6 +62,13 @@ func getPrompt(token sqlc.FindMCPTokenRow, name string, raw json.RawMessage) (an
 				"generate a reply using its instructions and input, then call submit_agent_job with output matching jsonSchema. "+
 				"Repeat as workers resume and queue further jobs. Check get_runway again and report prepared days and any work still pending.",
 				days, args["projectId"])
+		case "prepare_project_for_group":
+			text = fmt.Sprintf("Call get_share_readiness for projectId %q (if empty, call list_projects first and ask which project to prepare). "+
+				"If not ready, call generate_all_content for that projectId. "+
+				"Then call list_agent_jobs, and for each pending job for that project call get_agent_job, generate a reply using its instructions and input, "+
+				"and call submit_agent_job with output matching jsonSchema. "+
+				"Repeat until no pending jobs remain and get_share_readiness reports ready=true, then report progress to the learner.",
+				args["projectId"])
 		case "define_project":
 			text = fmt.Sprintf("Help me define a learning project using this goal, topic, or URL: %q. "+
 				"If the goal is unclear, ask me to clarify. Before calling create_project, always ask me how urgent (urgency: low/normal/high) and how important (importance: low/normal/high) this project is unless I already told you. "+

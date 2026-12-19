@@ -152,8 +152,10 @@ function StepTimelineRow({
   const doneCount = orderedTasks.filter((t) => Boolean(t.doneAt)).length;
   const isDone = step.status === 'done';
   const [showFeedbackForm, setShowFeedbackForm] = useState(false);
+  const [showComments, setShowComments] = useState(false);
   const shouldShowFeedbackCard =
     isDone || step.status === 'in_progress' || Boolean(step.feedback) || showFeedbackForm;
+  const shouldShowComments = showComments || isFocusTarget;
   const rowRef = useRef<HTMLLIElement>(null);
   const [isHighlighted, setIsHighlighted] = useState(false);
 
@@ -329,30 +331,70 @@ function StepTimelineRow({
                   ))}
                 </div>
 
-                <div className="mt-3 border-t border-line/60 pt-3">
-                  {shouldShowFeedbackCard ? (
-                    <StepFeedbackCard
-                      stepId={step.id}
-                      projectId={projectId}
-                      initialFeedback={step.feedback}
-                      compact
-                    />
-                  ) : (
+                {!shouldShowFeedbackCard && !shouldShowComments ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line/60 pt-3">
                     <button
                       type="button"
                       onClick={() => setShowFeedbackForm(true)}
                       className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-ink-soft transition outline-none hover:bg-paper hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/40"
                     >
-                      <Star className="size-3.5 text-amber-500" />
+                      <Star className="size-3.5 text-amber-500" aria-hidden="true" />
                       ثبت بازخورد
                     </button>
-                  )}
-                </div>
-
-                {isExpanded && (
-                  <div className="mt-3 border-t border-line/60 pt-3">
-                    <StepCommentsSection stepId={step.id} projectId={projectId} compact />
+                    <button
+                      type="button"
+                      onClick={() => setShowComments(true)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-ink-soft transition outline-none hover:bg-paper hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/40"
+                    >
+                      <MessageSquare className="size-3.5 text-accent" aria-hidden="true" />
+                      <span>دیدگاه‌ها و پرسش‌ها</span>
+                      {commentCount && commentCount.count > 0 && (
+                        <span className="text-ink-soft/80">({toFaNumber(commentCount.count)})</span>
+                      )}
+                    </button>
                   </div>
+                ) : (
+                  <>
+                    <div className="mt-3 border-t border-line/60 pt-3">
+                      {shouldShowFeedbackCard ? (
+                        <StepFeedbackCard
+                          stepId={step.id}
+                          projectId={projectId}
+                          initialFeedback={step.feedback}
+                          compact
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setShowFeedbackForm(true)}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-ink-soft transition outline-none hover:bg-paper hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/40"
+                        >
+                          <Star className="size-3.5 text-amber-500" aria-hidden="true" />
+                          ثبت بازخورد
+                        </button>
+                      )}
+                    </div>
+
+                    {isExpanded && (
+                      <div className="mt-3 border-t border-line/60 pt-3">
+                        {shouldShowComments ? (
+                          <StepCommentsSection stepId={step.id} projectId={projectId} compact />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setShowComments(true)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-ink-soft transition outline-none hover:bg-paper hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/40"
+                          >
+                            <MessageSquare className="size-3.5 text-accent" aria-hidden="true" />
+                            <span>دیدگاه‌ها و پرسش‌ها</span>
+                            {commentCount && commentCount.count > 0 && (
+                              <span className="text-ink-soft/80">({toFaNumber(commentCount.count)})</span>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </>
                 )}
               </DisclosurePanel>
             </div>
