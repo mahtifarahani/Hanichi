@@ -28,10 +28,6 @@ func (s *Service) prepareAhead(ctx context.Context, practiceSvc *practice.Servic
 	if days < 1 || days > 14 {
 		return out, errPrepareDays
 	}
-	dailyMinutes, err := plan.DailyMinutes(ctx, s.q, userID)
-	if err != nil {
-		return out, err
-	}
 	projects, err := s.q.ListMCPRunway(ctx, userID)
 	if err != nil {
 		return out, err
@@ -39,6 +35,10 @@ func (s *Service) prepareAhead(ctx context.Context, practiceSvc *practice.Servic
 	for _, project := range projects {
 		if projectID != nil && project.ProjectID != *projectID {
 			continue
+		}
+		dailyMinutes, _, _, err := plan.ProjectSchedule(ctx, s.q, userID, project.ProjectID)
+		if err != nil {
+			return out, err
 		}
 		lessons, exercises, err := s.prepareProject(ctx, userID, project.ProjectID, int64(days*dailyMinutes))
 		if err != nil {
