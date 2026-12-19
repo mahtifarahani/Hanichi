@@ -328,7 +328,7 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                           {THEME_META[settings.theme].label}
                         </span>
                       </div>
-                      <div className="grid grid-cols-5 justify-items-center gap-2">
+                      <div className="grid grid-cols-4 justify-items-center gap-2.5">
                         {THEME_ORDER.map((themeKey) => {
                           const meta = THEME_META[themeKey];
                           return (

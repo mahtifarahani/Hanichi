@@ -6044,8 +6044,8 @@ components:
 
     ReaderTheme:
       type: string
-      enum: [light, sepia, night, contrast, green]
-      description: «روشن», «کاغذی», «شب», «کنتراست بالا», «سبز چشم‌نواز»
+      enum: [light, sepia, night, midnight, forest, oled, contrast, green]
+      description: «روشن», «کاغذی», «شب», «نیمه‌شب», «جنگل شب», «مشکی خالص», «کنتراست بالا», «سبز چشم‌نواز»
 
     ReaderSettings:
       type: object

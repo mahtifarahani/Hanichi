@@ -56,6 +56,7 @@ import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {Chip} from '@components/ui/Chip';
 import {ProgressBar} from '@components/ui/ProgressBar';
+import {Select} from '@components/ui/Select';
 import {ApiError} from '@libs/Http';
 import {getUserTimeZone} from '@utils/date';
 import {toFaNumber} from '@utils/number';
@@ -864,22 +865,17 @@ export const GoalIntake = ({
               {startInQueue && (
                 <div className="flex flex-col gap-2">
                   {queueablePrerequisites.length > 0 && (
-                    <label className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-semibold text-ink-soft">شروع خودکار بعد از اتمام:</span>
-                      <select
-                        value={startAfterProjectId}
-                        disabled={isPending}
-                        onChange={(event) => setStartAfterProjectId(event.target.value)}
-                        className="min-w-48 flex-1 rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink outline-none transition focus:border-ink disabled:opacity-60"
-                      >
-                        <option value="">بدون پیش‌نیاز (فقط در صف بماند)</option>
-                        {queueablePrerequisites.map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.title}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <Select
+                      label="شروع خودکار بعد از اتمام"
+                      size="sm"
+                      value={startAfterProjectId || '__none__'}
+                      isDisabled={isPending}
+                      onChange={(val) => setStartAfterProjectId(val === '__none__' ? '' : val)}
+                      options={[
+                        {id: '__none__', label: 'بدون پیش‌نیاز (فقط در صف بماند)'},
+                        ...queueablePrerequisites.map((item) => ({id: item.id, label: item.title}))
+                      ]}
+                    />
                   )}
                   <p className="text-xs text-ink-soft">
                     پروژه‌های در صف وارد برنامه‌ی امروزت نمی‌شوند؛ هر وقت پروژه‌ی پیش‌نیاز تمام شد (یا خودت بخواهی)
