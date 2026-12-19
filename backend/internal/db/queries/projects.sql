@@ -1,56 +1,91 @@
 -- Every query takes user_id: rows of other users are never visible, even by id.
 
 -- name: CreateProject :one
-INSERT INTO projects (user_id, title, goal, urgency, importance, daily_minutes, study_days_per_week, target_date)
+INSERT INTO projects (user_id, title, goal, status, start_after_project_id, urgency, importance, daily_minutes, study_days_per_week, target_date)
 VALUES ($1, $2, $3,
+        COALESCE(sqlc.narg(status)::text, 'draft'),
+        sqlc.narg(start_after_project_id)::uuid,
         COALESCE(sqlc.narg(urgency)::text, 'normal'),
         COALESCE(sqlc.narg(importance)::text, 'normal'),
         sqlc.narg(daily_minutes)::int,
         sqlc.narg(study_days_per_week)::int,
         sqlc.narg(target_date)::date)
 RETURNING id, user_id, title, goal, status, title_generated, created_at, updated_at, pinned_at, urgency, importance,
-          daily_minutes, study_days_per_week, target_date;
+          daily_minutes, study_days_per_week, target_date, start_after_project_id;
 
 -- name: ListProjects :many
-SELECT p.id, p.title, p.goal, p.status, p.created_at, p.updated_at, p.pinned_at, p.urgency, p.importance,
+SELECT p.id, p.title, p.goal, p.status, p.start_after_project_id, sap.title AS start_after_project_title,
+       p.created_at, p.updated_at, p.pinned_at, p.urgency, p.importance,
        p.daily_minutes, p.study_days_per_week, p.target_date,
        (SELECT count(*) FROM sources s WHERE s.project_id = p.id)::int   AS source_count,
        (SELECT count(*) FROM documents d WHERE d.project_id = p.id)::int AS document_count,
        EXISTS (SELECT 1 FROM sources s WHERE s.project_id = p.id AND s.role = 'roadmap') AS has_roadmap
 FROM projects p
+LEFT JOIN projects sap ON sap.id = p.start_after_project_id AND sap.user_id = p.user_id
 WHERE p.user_id = $1
-ORDER BY (p.pinned_at IS NOT NULL) DESC, p.pinned_at ASC, p.created_at DESC, p.id;
+ORDER BY (p.pinned_at IS NOT NULL) DESC, p.pinned_at ASC, (p.status = 'queued') ASC, p.created_at DESC, p.id;
 
 -- name: GetProject :one
-SELECT p.id, p.title, p.goal, p.status, p.created_at, p.updated_at, p.pinned_at, p.urgency, p.importance,
+SELECT p.id, p.title, p.goal, p.status, p.start_after_project_id, sap.title AS start_after_project_title,
+       p.created_at, p.updated_at, p.pinned_at, p.urgency, p.importance,
        p.daily_minutes, p.study_days_per_week, p.target_date,
        (SELECT count(*) FROM sources s WHERE s.project_id = p.id)::int   AS source_count,
        (SELECT count(*) FROM documents d WHERE d.project_id = p.id)::int AS document_count,
        EXISTS (SELECT 1 FROM sources s WHERE s.project_id = p.id AND s.role = 'roadmap') AS has_roadmap
 FROM projects p
+LEFT JOIN projects sap ON sap.id = p.start_after_project_id AND sap.user_id = p.user_id
 WHERE p.id = $1 AND p.user_id = $2;
 
 -- name: UpdateProject :one
 -- A new title means the user chose it: the background job must leave it alone from now on.
 UPDATE projects SET
-    title               = COALESCE(sqlc.narg(title)::text, title),
-    title_generated     = CASE WHEN sqlc.narg(title)::text IS NOT NULL THEN false ELSE title_generated END,
-    goal                = COALESCE(sqlc.narg(goal)::text, goal),
-    pinned_at           = CASE sqlc.narg(pinned)::boolean
-                              WHEN true THEN COALESCE(pinned_at, now())
-                              WHEN false THEN NULL
-                              ELSE pinned_at
-                          END,
-    urgency             = COALESCE(sqlc.narg(urgency)::text, urgency),
-    importance          = COALESCE(sqlc.narg(importance)::text, importance),
-    daily_minutes       = COALESCE(sqlc.narg(daily_minutes)::int, daily_minutes),
-    study_days_per_week = COALESCE(sqlc.narg(study_days_per_week)::int, study_days_per_week),
-    target_date         = CASE WHEN COALESCE(sqlc.narg(clear_target_date)::boolean, false) THEN NULL
-                               ELSE COALESCE(sqlc.narg(target_date)::date, target_date)
-                          END,
-    updated_at          = now()
+    title                  = COALESCE(sqlc.narg(title)::text, title),
+    title_generated        = CASE WHEN sqlc.narg(title)::text IS NOT NULL THEN false ELSE title_generated END,
+    goal                   = COALESCE(sqlc.narg(goal)::text, goal),
+    status                 = COALESCE(sqlc.narg(status)::text, status),
+    start_after_project_id = CASE WHEN COALESCE(sqlc.narg(clear_start_after_project)::boolean, false) THEN NULL
+                                  ELSE COALESCE(sqlc.narg(start_after_project_id)::uuid, start_after_project_id)
+                             END,
+    pinned_at              = CASE sqlc.narg(pinned)::boolean
+                                  WHEN true THEN COALESCE(pinned_at, now())
+                                  WHEN false THEN NULL
+                                  ELSE pinned_at
+                             END,
+    urgency                = COALESCE(sqlc.narg(urgency)::text, urgency),
+    importance             = COALESCE(sqlc.narg(importance)::text, importance),
+    daily_minutes          = COALESCE(sqlc.narg(daily_minutes)::int, daily_minutes),
+    study_days_per_week    = COALESCE(sqlc.narg(study_days_per_week)::int, study_days_per_week),
+    target_date            = CASE WHEN COALESCE(sqlc.narg(clear_target_date)::boolean, false) THEN NULL
+                                  ELSE COALESCE(sqlc.narg(target_date)::date, target_date)
+                             END,
+    updated_at             = now()
 WHERE id = $1 AND user_id = $2
 RETURNING id;
+
+-- name: GetProjectStartAfter :one
+SELECT start_after_project_id FROM projects WHERE id = $1 AND user_id = $2;
+
+-- name: RestoreProjectStatus :execrows
+UPDATE projects p
+SET status = CASE
+        WHEN EXISTS (
+            SELECT 1 FROM plans pl
+            JOIN plan_tasks t ON t.plan_id = pl.id AND t.user_id = pl.user_id
+            WHERE pl.project_id = p.id AND pl.user_id = p.user_id AND pl.status = 'ready' AND t.done_at IS NOT NULL
+        ) THEN 'active'
+        WHEN EXISTS (
+            SELECT 1 FROM plans pl
+            WHERE pl.project_id = p.id AND pl.user_id = p.user_id AND pl.status = 'ready'
+        ) THEN 'planned'
+        WHEN EXISTS (
+            SELECT 1 FROM assessments a
+            WHERE a.project_id = p.id AND a.user_id = p.user_id
+        ) THEN 'assessing'
+        ELSE 'draft'
+    END,
+    start_after_project_id = NULL,
+    updated_at = now()
+WHERE p.id = $1 AND p.user_id = $2;
 
 -- name: UpdateProjectSchedule :exec
 UPDATE projects SET

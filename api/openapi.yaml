@@ -4977,8 +4977,8 @@ components:
 
     ProjectStatus:
       type: string
-      enum: [draft, assessing, planned, active, archived]
-      description: draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2
+      enum: [draft, assessing, planned, active, queued, archived]
+      description: draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active = plan ready / in progress; queued = saved in queue until started manually or after startAfterProjectId finishes
 
     ProjectCreate:
       type: object
@@ -5016,6 +5016,14 @@ components:
           type: string
           format: date
           nullable: true
+        queued:
+          type: boolean
+          description: If true (or startAfterProjectId is set), keep the project in the queue instead of starting immediately
+        startAfterProjectId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Optional project ID whose completion automatically takes this project out of the queue
 
     ProjectUpdate:
       type: object
@@ -5051,6 +5059,17 @@ components:
           nullable: true
         clearTargetDate:
           type: boolean
+        queued:
+          type: boolean
+          description: Set true to place the project in the queue, or false to take it out of the queue and restore its active stage
+        startAfterProjectId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Optional project ID whose completion automatically starts this queued project (implies queued=true unless queued=false)
+        clearStartAfterProject:
+          type: boolean
+          description: Clear startAfterProjectId while keeping the project queued
 
     ProjectSummary:
       type: object
@@ -5065,6 +5084,15 @@ components:
           type: string
         status:
           $ref: '#/components/schemas/ProjectStatus'
+        startAfterProjectId:
+          type: string
+          format: uuid
+          nullable: true
+          description: When queued, the optional prerequisite project whose completion automatically starts this project
+        startAfterProjectTitle:
+          type: string
+          nullable: true
+          description: Title of startAfterProjectId when set
         pinned:
           type: boolean
         urgency:

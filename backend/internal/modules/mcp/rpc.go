@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
 	"github.com/mahtifarahani/hanichi/backend/internal/api"
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/assessment"
@@ -27,8 +28,7 @@ const memoryURI = "hanichi://learner/memory"
 const planURIPrefix = "hanichi://projects/"
 
 const serverInstructions = "You are connected to Hanichi (هنی‌چی), a Persian personal learning coach. " +
-	"CRITICAL — Agent generation loop: when the user has no server AI model configured (or is in agent mode), the server CANNOT run AI generations on its own. " +
-	"Any AI-backed step — start_assessment (mapping), submit_assessment (questioning / grading), start_plan (generating), prepare_ahead (lessons / quizzes / cards / exercises) — queues an agent job and waits in a loading state until YOU complete it. " +
+	"CRITICAL — Agent generation loop: whenever the user's mode is 'auto' (default) or 'agent' and your token has the 'generate' scope, AI-backed steps you initiate via MCP — start_assessment (mapping), submit_assessment (questioning / grading), start_plan (generating), prepare_ahead (lessons / quizzes / cards / exercises) — are queued as agent jobs for YOU to complete instead of running on a server API key (only explicit 'server' mode runs them on the server). " +
 	"Whenever an assessment is in status mapping/questioning/grading, a plan is in status generating, or after calling create_project/start_assessment/submit_assessment/start_plan/prepare_ahead, ALWAYS call list_agent_jobs, then for each pending job call get_agent_job (to claim it and read instructions, input, and exact jsonSchema), generate the answer yourself, and call submit_agent_job. Repeat until no pending jobs remain for that flow, then re-read get_assessment or get_plan. Never sit polling get_assessment without checking list_agent_jobs. " +
 	"Project creation rules: BEFORE calling create_project, ask the user how urgent (urgency: low|normal|high) and how important (importance: low|normal|high) the project is unless they already told you. Keep `goal` concise (1-2 short sentences, ideally under 220 characters) — do NOT dump a full multi-phase syllabus into `goal`. Use add_source to attach documentation URLs or study notes to a project."
 
@@ -215,7 +215,11 @@ func (h *streamHandler) dispatch(ctx context.Context, token sqlc.FindMCPTokenRow
 			if !allowed(token, t.scope) {
 				return toolError("این توکن دسترسی لازم برای اجرای ابزار را ندارد."), nil
 			}
-			result, err := t.run(ctx, token.UserID, named.Arguments)
+			toolCtx := ctx
+			if allowed(token, api.McpScopeGenerate) {
+				toolCtx = ai.WithPreferAgent(ctx)
+			}
+			result, err := t.run(toolCtx, token.UserID, named.Arguments)
 			h.log.InfoContext(ctx, "MCP tool call", "token_id", token.ID, "user_id", token.UserID, "tool", t.Name, "success", err == nil)
 			if err != nil {
 				return toolError(publicToolError(err)), nil

@@ -136,7 +136,11 @@ SELECT count(*)::int FROM sources
 WHERE project_id = $1 AND user_id = $2 AND status IN ('queued', 'processing');
 
 -- name: SetProjectStatus :execrows
-UPDATE projects SET status = $3, updated_at = now() WHERE id = $1 AND user_id = $2;
+UPDATE projects
+SET status = $3,
+    start_after_project_id = CASE WHEN $3 = 'queued' THEN start_after_project_id ELSE NULL END,
+    updated_at = now()
+WHERE id = $1 AND user_id = $2;
 
 -- name: ListDocumentOutlines :many
 -- One row per chunk of the project's documents in reading order. Only the first chunks of

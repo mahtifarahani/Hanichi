@@ -39,6 +39,7 @@ const assessTimeout = 2*ai.JSONCallTimeout + 2*time.Minute
 type AssessMapArgs struct {
 	AssessmentID uuid.UUID `json:"assessment_id"`
 	UserID       uuid.UUID `json:"user_id"`
+	PreferAgent  bool      `json:"prefer_agent,omitempty"`
 }
 
 func (AssessMapArgs) Kind() string { return "assess_map" }
@@ -49,6 +50,7 @@ func (AssessMapArgs) InsertOpts() river.InsertOpts {
 type AssessQuestionsArgs struct {
 	AssessmentID uuid.UUID `json:"assessment_id"`
 	UserID       uuid.UUID `json:"user_id"`
+	PreferAgent  bool      `json:"prefer_agent,omitempty"`
 }
 
 func (AssessQuestionsArgs) Kind() string { return "assess_questions" }
@@ -59,6 +61,7 @@ func (AssessQuestionsArgs) InsertOpts() river.InsertOpts {
 type AssessGradeArgs struct {
 	AssessmentID uuid.UUID `json:"assessment_id"`
 	UserID       uuid.UUID `json:"user_id"`
+	PreferAgent  bool      `json:"prefer_agent,omitempty"`
 }
 
 func (AssessGradeArgs) Kind() string { return "assess_grade" }
@@ -220,6 +223,9 @@ func (w *AssessMapWorker) Work(ctx context.Context, job *river.Job[AssessMapArgs
 	if job.JobRow != nil {
 		ctx = ai.WithRiverJob(ctx, job.ID)
 	}
+	if job.Args.PreferAgent {
+		ctx = ai.WithPreferAgent(ctx)
+	}
 	a := job.Args
 	j := stageJob{assessmentID: a.AssessmentID, userID: a.UserID, attempt: job.Attempt, maxAttempts: job.MaxAttempts,
 		stage: StageMapping, expected: StageMapping}
@@ -368,6 +374,9 @@ func (w *AssessQuestionsWorker) Work(ctx context.Context, job *river.Job[AssessQ
 	if job.JobRow != nil {
 		ctx = ai.WithRiverJob(ctx, job.ID)
 	}
+	if job.Args.PreferAgent {
+		ctx = ai.WithPreferAgent(ctx)
+	}
 	a := job.Args
 	j := stageJob{assessmentID: a.AssessmentID, userID: a.UserID, attempt: job.Attempt, maxAttempts: job.MaxAttempts,
 		stage: StageQuestioning, expected: StageQuestioning}
@@ -462,6 +471,9 @@ type resultJSON struct {
 func (w *AssessGradeWorker) Work(ctx context.Context, job *river.Job[AssessGradeArgs]) error {
 	if job.JobRow != nil {
 		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
+	if job.Args.PreferAgent {
+		ctx = ai.WithPreferAgent(ctx)
 	}
 	a := job.Args
 	j := stageJob{assessmentID: a.AssessmentID, userID: a.UserID, attempt: job.Attempt, maxAttempts: job.MaxAttempts,

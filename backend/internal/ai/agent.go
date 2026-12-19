@@ -30,6 +30,25 @@ func WithRiverJob(ctx context.Context, id int64) context.Context {
 	return context.WithValue(ctx, riverJobKey{}, id)
 }
 
+type preferAgentKey struct{}
+
+// WithPreferAgent marks a context whose AI generation was initiated by a connected MCP agent.
+// In "auto" mode this routes the completion to the MCP agent queue instead of a server API key;
+// explicit "server" mode still forces server-side generation.
+func WithPreferAgent(ctx context.Context) context.Context {
+	return context.WithValue(ctx, preferAgentKey{}, true)
+}
+
+// WithoutPreferAgent clears the MCP agent preference for follow-up background work.
+func WithoutPreferAgent(ctx context.Context) context.Context {
+	return context.WithValue(ctx, preferAgentKey{}, false)
+}
+
+func PreferAgentFromContext(ctx context.Context) bool {
+	v, _ := ctx.Value(preferAgentKey{}).(bool)
+	return v
+}
+
 type agentStore interface {
 	GetMCPMode(context.Context, uuid.UUID) (string, error)
 	ConsumeAgentCompletion(context.Context, sqlc.ConsumeAgentCompletionParams) (string, error)

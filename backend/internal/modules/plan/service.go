@@ -542,6 +542,18 @@ func (s *Service) SetDone(ctx context.Context, userID, taskID uuid.UUID, done bo
 			if err := q.ActivatePlannedProject(ctx, sqlc.ActivatePlannedProjectParams{ID: row.ProjectID, UserID: userID}); err != nil {
 				return err
 			}
+			planDone, err := q.IsPlanCompleted(ctx, sqlc.IsPlanCompletedParams{PlanID: result.PlanID, UserID: userID})
+			if err != nil {
+				return err
+			}
+			if planDone {
+				if _, err := q.ReleaseQueuedDependents(ctx, sqlc.ReleaseQueuedDependentsParams{
+					UserID:              userID,
+					StartAfterProjectID: pgtype.UUID{Bytes: row.ProjectID, Valid: true},
+				}); err != nil {
+					return err
+				}
+			}
 			if memory != nil && memoryUnavailable == nil && row.PlanTask.DoneAt == nil {
 				var completed bool
 				err := tx.QueryRow(ctx, `SELECT completed_at IS NOT NULL FROM plan_steps WHERE user_id = $1 AND id = $2`,

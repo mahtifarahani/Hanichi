@@ -40,4 +40,13 @@ export interface ProjectUpdate {
   /** @nullable */
   targetDate?: string | null;
   clearTargetDate?: boolean;
+  /** Set true to place the project in the queue, or false to take it out of the queue and restore its active stage */
+  queued?: boolean;
+  /**
+     * Optional project ID whose completion automatically starts this queued project (implies queued=true unless queued=false)
+     * @nullable
+     */
+  startAfterProjectId?: string | null;
+  /** Clear startAfterProjectId while keeping the project queued */
+  clearStartAfterProject?: boolean;
 }

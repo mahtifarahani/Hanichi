@@ -226,7 +226,7 @@ func (s *Service) Complete(ctx context.Context, userID uuid.UUID, t Tier, req Re
 	if err != nil {
 		return Response{}, err
 	}
-	if mode == "agent" {
+	if mode == "agent" || (mode == "auto" && PreferAgentFromContext(ctx)) {
 		return s.completeWithAgent(ctx, userID, t, req)
 	}
 	row, err := s.userRow(ctx, userID, t)

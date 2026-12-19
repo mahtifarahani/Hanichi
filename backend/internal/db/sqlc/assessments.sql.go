@@ -709,7 +709,11 @@ func (q *Queries) SetConceptSelfRating(ctx context.Context, arg SetConceptSelfRa
 }
 
 const setProjectStatus = `-- name: SetProjectStatus :execrows
-UPDATE projects SET status = $3, updated_at = now() WHERE id = $1 AND user_id = $2
+UPDATE projects
+SET status = $3,
+    start_after_project_id = CASE WHEN $3 = 'queued' THEN start_after_project_id ELSE NULL END,
+    updated_at = now()
+WHERE id = $1 AND user_id = $2
 `
 
 type SetProjectStatusParams struct {

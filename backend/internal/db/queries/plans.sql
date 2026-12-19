@@ -141,6 +141,34 @@ WHERE s.id = $1 AND s.user_id = $2;
 UPDATE projects SET status = 'active', updated_at = now()
 WHERE id = $1 AND user_id = $2 AND status = 'planned';
 
+-- name: IsPlanCompleted :one
+SELECT (
+    EXISTS (SELECT 1 FROM plan_steps s WHERE s.plan_id = $1 AND s.user_id = $2)
+    AND NOT EXISTS (SELECT 1 FROM plan_steps s WHERE s.plan_id = $1 AND s.user_id = $2 AND s.completed_at IS NULL)
+)::boolean;
+
+-- name: ReleaseQueuedDependents :execrows
+UPDATE projects p
+SET status = CASE
+        WHEN EXISTS (
+            SELECT 1 FROM plans pl
+            JOIN plan_tasks t ON t.plan_id = pl.id AND t.user_id = pl.user_id
+            WHERE pl.project_id = p.id AND pl.user_id = p.user_id AND pl.status = 'ready' AND t.done_at IS NOT NULL
+        ) THEN 'active'
+        WHEN EXISTS (
+            SELECT 1 FROM plans pl
+            WHERE pl.project_id = p.id AND pl.user_id = p.user_id AND pl.status = 'ready'
+        ) THEN 'planned'
+        WHEN EXISTS (
+            SELECT 1 FROM assessments a
+            WHERE a.project_id = p.id AND a.user_id = p.user_id
+        ) THEN 'assessing'
+        ELSE 'draft'
+    END,
+    start_after_project_id = NULL,
+    updated_at = now()
+WHERE p.user_id = $1 AND p.status = 'queued' AND p.start_after_project_id = $2;
+
 -- name: LockUpcomingLessons :many
 -- Ready and generating lessons still count toward the two-lesson window.
 SELECT t.id, t.lesson_status
@@ -176,7 +204,7 @@ SELECT pr.id AS project_id, pr.title, pr.urgency, pr.importance, pr.pinned_at, p
 FROM projects pr
 LEFT JOIN plans p ON p.project_id = pr.id AND p.user_id = pr.user_id
 LEFT JOIN assessments a ON a.project_id = pr.id AND a.user_id = pr.user_id
-WHERE pr.user_id = $1
+WHERE pr.user_id = $1 AND pr.status NOT IN ('queued', 'archived')
 ORDER BY ((CASE pr.urgency WHEN 'high' THEN 2 WHEN 'normal' THEN 1 ELSE 0 END) +
           (CASE pr.importance WHEN 'high' THEN 2 WHEN 'normal' THEN 1 ELSE 0 END)) DESC,
          (CASE pr.urgency WHEN 'high' THEN 2 WHEN 'normal' THEN 1 ELSE 0 END) DESC,

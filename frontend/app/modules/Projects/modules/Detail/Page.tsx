@@ -1,11 +1,17 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {createFileRoute, Link} from '@tanstack/react-router';
-import {AlertCircle, RefreshCw} from 'lucide-react';
+import {AlertCircle, Clock, Loader2, Play, RefreshCw} from 'lucide-react';
 import {useCallback} from 'react';
 
 import {useGetAssessment} from '@API/Proxy/endpoints/assessment/assessment';
 import {getGetPlanQueryKey, useGetPlan} from '@API/Proxy/endpoints/plan/plan';
-import {useGetProject} from '@API/Proxy/endpoints/projects/projects';
+import {
+  getGetProjectQueryKey,
+  getListProjectsQueryKey,
+  useGetProject,
+  useUpdateProject
+} from '@API/Proxy/endpoints/projects/projects';
+import {getGetTodayQueryKey} from '@API/Proxy/endpoints/today/today';
 import type {Plan} from '@API/Proxy/types';
 import {ProjectPlanReviewsPanel} from '@Learner/components/ProjectPlanReviewsPanel';
 import {ProjectPracticePanel} from '@Practice/components/ProjectPracticePanel';
@@ -89,6 +95,20 @@ function ProjectDetailPage() {
     [projectId, queryClient]
   );
 
+  const updateProject = useUpdateProject();
+  const handleStartFromQueue = async () => {
+    try {
+      await updateProject.mutateAsync({projectId, data: {queued: false}});
+      await Promise.all([
+        queryClient.invalidateQueries({queryKey: getGetProjectQueryKey(projectId)}),
+        queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()}),
+        queryClient.invalidateQueries({queryKey: getGetTodayQueryKey()})
+      ]);
+    } catch {
+      // Server state remains unchanged on error.
+    }
+  };
+
   const project = projectQuery.data?.status === 200 ? projectQuery.data.data : undefined;
   const assessment = assessmentQuery.data?.status === 200 ? assessmentQuery.data.data : undefined;
   const plan = planQuery.data?.status === 200 ? planQuery.data.data : undefined;
@@ -159,6 +179,52 @@ function ProjectDetailPage() {
         completedSteps={plan?.completedSteps ?? 0}
         onPlanCreated={setPlanData}
       />
+
+      {project.status === 'queued' && (
+        <Card className="flex flex-wrap items-center justify-between gap-4 border-line bg-paper/70 px-5 py-4">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-surface text-ink-soft ring-1 ring-line">
+              <Clock className="size-4" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p className="text-sm font-bold text-ink">این پروژه در صف انتظار است</p>
+              <p className="text-xs leading-relaxed text-ink-soft">
+                {project.startAfterProjectId && project.startAfterProjectTitle ? (
+                  <>
+                    به‌محض تمام شدن پروژه‌ی{' '}
+                    <Link
+                      to="/projects/$projectId"
+                      params={{projectId: project.startAfterProjectId}}
+                      className="font-bold text-ink underline decoration-line underline-offset-4 transition hover:text-accent"
+                    >
+                      <BidiText>{project.startAfterProjectTitle}</BidiText>
+                    </Link>
+                    ، این پروژه به‌صورت خودکار وارد برنامه‌ی امروزت می‌شود. تا آن زمان می‌توانی منابعش را آماده
+                    کنی.
+                  </>
+                ) : (
+                  'این پروژه فعلاً در برنامه‌ی امروزت نمایش داده نمی‌شود. هر زمان آماده بودی می‌توانی شروعش کنی یا از منوی پروژه آن را به پایان پروژه‌ی دیگری گره بزنی.'
+                )}
+              </p>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
+            isDisabled={updateProject.isPending}
+            onPress={() => void handleStartFromQueue()}
+          >
+            {updateProject.isPending ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Play className="size-3.5" />
+            )}
+            شروع از همین الان
+          </Button>
+        </Card>
+      )}
 
       <ProjectJourney hasProcessingSources={hasProcessingSources} assessment={assessment} plan={plan} />
 

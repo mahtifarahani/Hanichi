@@ -377,3 +377,96 @@ func TestLearnerCardAndAskMyMemoryTools(t *testing.T) {
 }
 
 func ptrTo[T any](v T) *T { return &v }
+
+func TestMCPInitiatedPlanPrefersAgentInAutoMode(t *testing.T) {
+	cfg := ai.Config{
+		Defaults: map[ai.Tier]ai.Default{
+			ai.Strong: {Kind: ai.OpenAI, Model: "gpt-4o", APIKey: "sk-test-default"},
+		},
+	}
+	s, svc, user := setup(t, cfg)
+	ctx := t.Context()
+
+	// Create a project and skip assessment so start_plan is eligible.
+	project, err := svc.Projects.Create(ctx, user, api.ProjectCreate{Goal: "Learn backend engineering"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Assessment.Skip(ctx, user, project.Id); err != nil {
+		t.Fatal(err)
+	}
+
+	h := StreamHandler(s, svc, quiet)
+	genToken := tokenFor(t, s, user, api.McpScopeRead, api.McpScopeWrite, api.McpScopeGenerate)
+
+	// Call start_plan via MCP in default "auto" mode even though a server Strong model is configured.
+	startBody := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"start_plan","arguments":{"projectId":"` + project.Id.String() + `"}}}`
+	resp := rpc(h, genToken.Secret, startBody)
+	if resp.Code != http.StatusOK || strings.Contains(resp.Body.String(), `"isError":true`) {
+		t.Fatalf("start_plan via MCP failed: %d %s", resp.Code, resp.Body.String())
+	}
+
+	// Verify the enqueued River job recorded prefer_agent=true.
+	var argsRaw []byte
+	if err := s.pool.QueryRow(ctx, `SELECT args FROM river_job WHERE kind = 'plan_generate' ORDER BY id DESC LIMIT 1`).Scan(&argsRaw); err != nil {
+		t.Fatalf("read plan_generate job: %v", err)
+	}
+	var planArgs jobs.PlanGenerateArgs
+	if err := json.Unmarshal(argsRaw, &planArgs); err != nil {
+		t.Fatalf("unmarshal plan_generate args: %v", err)
+	}
+	if !planArgs.PreferAgent {
+		t.Fatalf("expected prefer_agent=true on MCP-initiated plan_generate job, got args=%s", string(argsRaw))
+	}
+
+	// Run PlanGenerateWorker directly; it must park for the MCP agent instead of calling the server API key.
+	worker := &jobs.PlanGenerateWorker{
+		R: &jobs.PlanningRunner{Pool: s.pool, Queries: s.q, AI: s.ai, Log: quiet, Jobs: s.jobs},
+	}
+	err = worker.Work(ctx, &river.Job[jobs.PlanGenerateArgs]{Args: planArgs})
+	if err == nil || !strings.Contains(err.Error(), "snooze") {
+		t.Fatalf("expected worker to snooze for MCP agent, got err=%v", err)
+	}
+	openJobs, err := s.ListJobs(ctx, user)
+	if err != nil || len(openJobs) != 1 || openJobs[0].Kind != api.AgentJobKindPlan {
+		t.Fatalf("expected 1 open plan agent job, got %+v err=%v", openJobs, err)
+	}
+
+	// In explicit "server" mode, WithPreferAgent must NOT route to the MCP agent queue.
+	if err := s.q.SetMCPMode(ctx, sqlc.SetMCPModeParams{UserID: user, Mode: "server"}); err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.ai.Complete(ai.WithPreferAgent(ctx), user, ai.Strong, ai.Request{User: "hi", MaxTokens: 16})
+	var awaiting *ai.ErrAwaitingAgent
+	if errors.As(err, &awaiting) {
+		t.Fatalf("server mode must not queue an agent job even with WithPreferAgent")
+	}
+
+	// Without generate scope, MCP tools must not set PreferAgent.
+	project2, err := svc.Projects.Create(ctx, user, api.ProjectCreate{Goal: "Learn Go concurrency"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Assessment.Skip(ctx, user, project2.Id); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.q.SetMCPMode(ctx, sqlc.SetMCPModeParams{UserID: user, Mode: "auto"}); err != nil {
+		t.Fatal(err)
+	}
+	writeOnly := tokenFor(t, s, user, api.McpScopeRead, api.McpScopeWrite)
+	startBody2 := `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"start_plan","arguments":{"projectId":"` + project2.Id.String() + `"}}}`
+	resp2 := rpc(h, writeOnly.Secret, startBody2)
+	if resp2.Code != http.StatusOK || strings.Contains(resp2.Body.String(), `"isError":true`) {
+		t.Fatalf("write-only start_plan failed: %d %s", resp2.Code, resp2.Body.String())
+	}
+	if err := s.pool.QueryRow(ctx, `SELECT args FROM river_job WHERE kind = 'plan_generate' ORDER BY id DESC LIMIT 1`).Scan(&argsRaw); err != nil {
+		t.Fatalf("read second plan_generate job: %v", err)
+	}
+	planArgs = jobs.PlanGenerateArgs{}
+	if err := json.Unmarshal(argsRaw, &planArgs); err != nil {
+		t.Fatalf("unmarshal second plan_generate args: %v", err)
+	}
+	if planArgs.PreferAgent {
+		t.Fatalf("write-only MCP token must not set prefer_agent=true")
+	}
+}

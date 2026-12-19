@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	openapi "github.com/oapi-codegen/runtime/types"
 
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
 	"github.com/mahtifarahani/hanichi/backend/internal/api"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/assessment"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/learner"
@@ -263,7 +264,7 @@ func toolsFor(s *Service, svc Services) []tool {
 			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.Assessment, error) {
 				return svc.Assessment.Get(ctx, u, in.ProjectID)
 			}),
-		bind("start_assessment", "Start a level assessment after the project’s sources are ready. In MCP/agent mode (when no server AI model is active), this queues a concept-mapping agent job and stays in status='mapping' until YOU complete it: immediately call list_agent_jobs, then get_agent_job + submit_agent_job, then call get_assessment to present the self-check concepts to the learner.", write, project,
+		bind("start_assessment", "Start a level assessment after the project’s sources are ready. Unless the user explicitly chose 'server'-only mode (or this token lacks 'generate' scope), this queues a concept-mapping agent job and stays in status='mapping' until YOU complete it: immediately call list_agent_jobs, then get_agent_job + submit_agent_job, then call get_assessment to present the self-check concepts to the learner.", write, project,
 			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.Assessment, error) {
 				return svc.Assessment.Start(ctx, u, in.ProjectID)
 			}),
@@ -358,7 +359,7 @@ func askMyMemory(ctx context.Context, svc *learner.Service, userID uuid.UUID, qu
 	if err != nil {
 		return askMemoryResult{}, err
 	}
-	if mode == "agent" {
+	if mode == "agent" || (mode == "auto" && ai.PreferAgentFromContext(ctx)) {
 		data, err := svc.MemoryContext(ctx, userID)
 		return askMemoryResult{Mode: "agent", Instructions: learner.AnswerSystemPrompt + "\nQuestion: " + question,
 			Data: json.RawMessage(data)}, err

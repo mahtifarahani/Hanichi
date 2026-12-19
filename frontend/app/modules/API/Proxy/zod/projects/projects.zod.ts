@@ -18,7 +18,9 @@ export const ListProjectsResponseItem = zod.object({
   "id": zod.uuid(),
   "title": zod.string(),
   "goal": zod.string(),
-  "status": zod.enum(['draft', 'assessing', 'planned', 'active', 'archived']).describe('draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2'),
+  "status": zod.enum(['draft', 'assessing', 'planned', 'active', 'queued', 'archived']).describe('draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active = plan ready / in progress; queued = saved in queue until started manually or after startAfterProjectId finishes'),
+  "startAfterProjectId": zod.uuid().nullish().describe('When queued, the optional prerequisite project whose completion automatically starts this project'),
+  "startAfterProjectTitle": zod.string().nullish().describe('Title of startAfterProjectId when set'),
   "pinned": zod.boolean(),
   "urgency": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
   "importance": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
@@ -61,14 +63,18 @@ export const CreateProjectBody = zod.object({
   "importance": zod.enum(['low', 'normal', 'high']).optional().describe('Relative urgency or importance of a learning project'),
   "dailyMinutes": zod.int().min(createProjectBodyDailyMinutesMin).max(createProjectBodyDailyMinutesMax).nullish(),
   "studyDaysPerWeek": zod.int().min(createProjectBodyStudyDaysPerWeekMin).max(createProjectBodyStudyDaysPerWeekMax).nullish(),
-  "targetDate": zod.iso.date().nullish()
+  "targetDate": zod.iso.date().nullish(),
+  "queued": zod.boolean().optional().describe('If true (or startAfterProjectId is set), keep the project in the queue instead of starting immediately'),
+  "startAfterProjectId": zod.uuid().nullish().describe('Optional project ID whose completion automatically takes this project out of the queue')
 })
 
 export const CreateProjectResponse = zod.object({
   "id": zod.uuid(),
   "title": zod.string(),
   "goal": zod.string(),
-  "status": zod.enum(['draft', 'assessing', 'planned', 'active', 'archived']).describe('draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2'),
+  "status": zod.enum(['draft', 'assessing', 'planned', 'active', 'queued', 'archived']).describe('draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active = plan ready / in progress; queued = saved in queue until started manually or after startAfterProjectId finishes'),
+  "startAfterProjectId": zod.uuid().nullish().describe('When queued, the optional prerequisite project whose completion automatically starts this project'),
+  "startAfterProjectTitle": zod.string().nullish().describe('Title of startAfterProjectId when set'),
   "pinned": zod.boolean(),
   "urgency": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
   "importance": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
@@ -106,7 +112,9 @@ export const GetProjectResponse = zod.object({
   "id": zod.uuid(),
   "title": zod.string(),
   "goal": zod.string(),
-  "status": zod.enum(['draft', 'assessing', 'planned', 'active', 'archived']).describe('draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2'),
+  "status": zod.enum(['draft', 'assessing', 'planned', 'active', 'queued', 'archived']).describe('draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active = plan ready / in progress; queued = saved in queue until started manually or after startAfterProjectId finishes'),
+  "startAfterProjectId": zod.uuid().nullish().describe('When queued, the optional prerequisite project whose completion automatically starts this project'),
+  "startAfterProjectTitle": zod.string().nullish().describe('Title of startAfterProjectId when set'),
   "pinned": zod.boolean(),
   "urgency": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
   "importance": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
@@ -163,14 +171,19 @@ export const UpdateProjectBody = zod.object({
   "dailyMinutes": zod.int().min(updateProjectBodyDailyMinutesMin).max(updateProjectBodyDailyMinutesMax).nullish(),
   "studyDaysPerWeek": zod.int().min(updateProjectBodyStudyDaysPerWeekMin).max(updateProjectBodyStudyDaysPerWeekMax).nullish(),
   "targetDate": zod.iso.date().nullish(),
-  "clearTargetDate": zod.boolean().optional()
+  "clearTargetDate": zod.boolean().optional(),
+  "queued": zod.boolean().optional().describe('Set true to place the project in the queue, or false to take it out of the queue and restore its active stage'),
+  "startAfterProjectId": zod.uuid().nullish().describe('Optional project ID whose completion automatically starts this queued project (implies queued=true unless queued=false)'),
+  "clearStartAfterProject": zod.boolean().optional().describe('Clear startAfterProjectId while keeping the project queued')
 })
 
 export const UpdateProjectResponse = zod.object({
   "id": zod.uuid(),
   "title": zod.string(),
   "goal": zod.string(),
-  "status": zod.enum(['draft', 'assessing', 'planned', 'active', 'archived']).describe('draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2'),
+  "status": zod.enum(['draft', 'assessing', 'planned', 'active', 'queued', 'archived']).describe('draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active = plan ready / in progress; queued = saved in queue until started manually or after startAfterProjectId finishes'),
+  "startAfterProjectId": zod.uuid().nullish().describe('When queued, the optional prerequisite project whose completion automatically starts this project'),
+  "startAfterProjectTitle": zod.string().nullish().describe('Title of startAfterProjectId when set'),
   "pinned": zod.boolean(),
   "urgency": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
   "importance": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
