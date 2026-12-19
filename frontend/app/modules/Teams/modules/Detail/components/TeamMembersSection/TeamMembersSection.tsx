@@ -160,11 +160,11 @@ export const TeamMembersSection = ({team}: TeamMembersSectionProps) => {
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2 sm:justify-end">
+                <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
                   {!isSelf && (
                     <Button
                       type="button"
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       isDisabled={Boolean(messagingUserId)}
                       onPress={() => {
@@ -172,7 +172,7 @@ export const TeamMembersSection = ({team}: TeamMembersSectionProps) => {
                         setMessagingUserId(member.userId);
                         openDirect.mutate({data: {userId: member.userId}});
                       }}
-                      className="h-9 border-line px-3 text-xs"
+                      className="px-3 text-xs"
                     >
                       {messagingUserId === member.userId ? (
                         <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -184,14 +184,15 @@ export const TeamMembersSection = ({team}: TeamMembersSectionProps) => {
                   )}
 
                   {canEditRole && (
-                    <div className="w-36">
+                    <div className="w-28">
                       <Select
-                        label=""
+                        aria-label="نقش عضو"
+                        size="sm"
                         options={ASSIGNABLE_ROLE_OPTIONS}
                         value={member.role}
                         isDisabled={updatingUserId === member.userId}
                         onChange={(val) => handleRoleChange(member, val)}
-                        className="gap-0 [&_button]:h-9 [&_button]:rounded-full [&_button]:px-3 [&_button]:text-xs [&_label]:sr-only"
+                        className="[&_button]:rounded-full"
                       />
                     </div>
                   )}
@@ -205,7 +206,7 @@ export const TeamMembersSection = ({team}: TeamMembersSectionProps) => {
                         removeMember.reset();
                         setRemovingMember(member);
                       }}
-                      className="text-danger hover:bg-danger-soft hover:text-danger"
+                      className="px-3 text-xs text-danger hover:bg-danger-soft hover:text-danger"
                     >
                       {isSelf ? (
                         <>

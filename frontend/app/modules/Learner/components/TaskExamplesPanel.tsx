@@ -112,14 +112,14 @@ export const TaskExamplesPanel = ({taskId, className}: TaskExamplesPanelProps) =
             onChange={(event) => setHint(event.target.value)}
             placeholder="دلخواه: مثلاً «مثال از یک پروژه‌ی متن‌باز» یا «مثال کوتاه با کد»"
             aria-label="راهنمایی برای پیدا کردن مثال"
-            className="h-10 min-w-0 flex-1 rounded-full border-2 border-line bg-paper px-4 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink disabled:opacity-50"
+            className="h-11 w-full min-w-0 rounded-2xl border-2 border-line bg-paper px-4 text-sm text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink focus:bg-surface disabled:opacity-50 sm:flex-1"
           />
           <Button
             type="submit"
-            variant={items.length > 0 ? 'outline' : 'primary'}
+            variant={items.length > 0 ? 'secondary' : 'primary'}
             size="sm"
             isDisabled={isGenerating}
-            className="h-10 shrink-0"
+            className="h-11 w-full shrink-0 px-5 text-sm sm:w-auto"
           >
             {isGenerating ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
             {isGenerating ? 'در حال پیدا کردن مثال…' : items.length > 0 ? 'مثال‌های بیشتر' : 'پیدا کردن مثال'}

@@ -152,11 +152,15 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                 </div>
 
                 {/* User header */}
-                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 pt-2 pb-3.5">
-                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line/80 px-5 pt-2 pb-4">
+                  <Link
+                    to="/profile"
+                    onClick={close}
+                    className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl outline-none transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent/40"
+                  >
                     <UserAvatar avatarKey={user.avatarKey} name={user.name} size="md" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-ink">
+                      <p className="truncate text-sm font-black text-ink">
                         <BidiText>{user.name}</BidiText>
                       </p>
                       {user.email && (
@@ -165,51 +169,64 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                         </p>
                       )}
                     </div>
-                  </div>
+                  </Link>
                   <AriaButton
                     type="button"
                     onPress={close}
                     aria-label="بستن"
-                    className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink-soft transition-colors outline-none hover:bg-ink/5 pressed:scale-95 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
+                    className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-line/80 bg-paper/70 text-ink-soft transition-colors outline-none hover:bg-ink/5 pressed:scale-95 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
                   >
                     <X className="size-4" />
                   </AriaButton>
                 </div>
 
-                <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pt-1.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
-                  {/* Progress & Review */}
-                  {!hideTodayProgress && (
-                    <div className="flex flex-col gap-0.5 border-b border-line py-1">
-                      {showMinutes && summary && (
-                        <Link
-                          to="/"
-                          onClick={close}
-                          className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <TodayProgressRingIcon
-                              doneMinutes={summary.doneMinutes}
-                              plannedMinutes={summary.plannedMinutes}
-                            />
-                            <span>پیشرفت امروز</span>
-                          </span>
-                          <span className="text-ink-soft">
+                <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-4 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                  {/* Today progress highlight */}
+                  {!hideTodayProgress && showMinutes && summary && (
+                    <Link
+                      to="/"
+                      onClick={close}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-line/80 bg-paper/70 px-3.5 py-3 transition outline-none hover:border-ink/30 focus-visible:ring-2 focus-visible:ring-accent/40"
+                    >
+                      <span className="flex items-center gap-3">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line/70 bg-surface">
+                          <TodayProgressRingIcon
+                            doneMinutes={summary.doneMinutes}
+                            plannedMinutes={summary.plannedMinutes}
+                          />
+                        </span>
+                        <span className="flex flex-col gap-0.5">
+                          <span className="text-xs font-black text-ink">پیشرفت امروز</span>
+                          <span className="text-[11px] font-semibold text-ink-soft">
                             {toFaNumber(summary.doneMinutes)} از {toFaNumber(summary.plannedMinutes)} دقیقه
                           </span>
-                        </Link>
+                        </span>
+                      </span>
+                      {streakCurrent > 0 && (
+                        <span className="inline-flex h-7 items-center gap-1 rounded-full bg-accent-soft px-2.5 text-[11px] font-black text-accent">
+                          <Flame className="size-3.5" aria-hidden="true" />
+                          {toFaNumber(streakCurrent)} روز
+                        </span>
                       )}
+                    </Link>
+                  )}
 
+                  {/* Quick navigation grid */}
+                  {!hideTodayProgress && (
+                    <div className="grid grid-cols-2 gap-2">
                       <Link
                         to="/review"
                         onClick={close}
-                        className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                        className="flex items-center justify-between gap-2 rounded-2xl border border-line/80 bg-paper/55 p-3 text-xs font-bold text-ink transition outline-none hover:border-ink/30 hover:bg-paper focus-visible:ring-2 focus-visible:ring-accent/40"
                       >
-                        <span className="flex items-center gap-2.5">
-                          <Layers className="size-4 text-accent" aria-hidden="true" />
-                          <span>مرور فلش‌کارت‌ها</span>
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+                            <Layers className="size-4" aria-hidden="true" />
+                          </span>
+                          <span className="truncate">مرور کارت‌ها</span>
                         </span>
                         {totalDueCards > 0 && (
-                          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-soft px-1.5 text-[11px] font-black text-accent">
+                          <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-black text-on-accent">
                             {toFaNumber(totalDueCards)}
                           </span>
                         )}
@@ -218,16 +235,18 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                       <Link
                         to="/progress"
                         onClick={close}
-                        className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                        className="flex items-center justify-between gap-2 rounded-2xl border border-line/80 bg-paper/55 p-3 text-xs font-bold text-ink transition outline-none hover:border-ink/30 hover:bg-paper focus-visible:ring-2 focus-visible:ring-accent/40"
                       >
-                        <span className="flex items-center gap-2.5">
-                          <BarChart3 className="size-4 text-ink-soft" aria-hidden="true" />
-                          <span>پیشرفت</span>
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-line/70 bg-surface text-ink-soft">
+                            <BarChart3 className="size-4" aria-hidden="true" />
+                          </span>
+                          <span className="truncate">پیشرفت</span>
                         </span>
-                        {streakCurrent > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-black text-accent">
+                        {!showMinutes && streakCurrent > 0 && (
+                          <span className="inline-flex h-5 shrink-0 items-center gap-0.5 rounded-full bg-accent-soft px-1.5 text-[11px] font-black text-accent">
                             <Flame className="size-3" aria-hidden="true" />
-                            {toFaNumber(streakCurrent)} روز
+                            {toFaNumber(streakCurrent)}
                           </span>
                         )}
                       </Link>
@@ -235,36 +254,38 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                       <Link
                         to="/memory"
                         onClick={close}
-                        className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                        className="flex items-center gap-2.5 rounded-2xl border border-line/80 bg-paper/55 p-3 text-xs font-bold text-ink transition outline-none hover:border-ink/30 hover:bg-paper focus-visible:ring-2 focus-visible:ring-accent/40"
                       >
-                        <span className="flex items-center gap-2.5">
-                          <Brain className="size-4 text-ink-soft" aria-hidden="true" />
-                          <span>حافظه‌ی من</span>
+                        <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-line/70 bg-surface text-ink-soft">
+                          <Brain className="size-4" aria-hidden="true" />
                         </span>
+                        <span className="truncate">حافظه‌ی من</span>
                       </Link>
 
                       <Link
                         to="/groups"
                         onClick={close}
-                        className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                        className="flex items-center gap-2.5 rounded-2xl border border-line/80 bg-paper/55 p-3 text-xs font-bold text-ink transition outline-none hover:border-ink/30 hover:bg-paper focus-visible:ring-2 focus-visible:ring-accent/40"
                       >
-                        <span className="flex items-center gap-2.5">
-                          <Users className="size-4 text-ink-soft" aria-hidden="true" />
-                          <span>گروه‌ها</span>
+                        <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-line/70 bg-surface text-ink-soft">
+                          <Users className="size-4" aria-hidden="true" />
                         </span>
+                        <span className="truncate">گروه‌ها</span>
                       </Link>
 
                       <Link
                         to="/chat"
                         onClick={close}
-                        className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                        className="flex items-center justify-between gap-2 rounded-2xl border border-line/80 bg-paper/55 p-3 text-xs font-bold text-ink transition outline-none hover:border-ink/30 hover:bg-paper focus-visible:ring-2 focus-visible:ring-accent/40"
                       >
-                        <span className="flex items-center gap-2.5">
-                          <MessageCircle className="size-4 text-ink-soft" aria-hidden="true" />
-                          <span>پیام‌ها</span>
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-line/70 bg-surface text-ink-soft">
+                            <MessageCircle className="size-4" aria-hidden="true" />
+                          </span>
+                          <span className="truncate">پیام‌ها</span>
                         </span>
                         {unreadChat > 0 && (
-                          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-black text-on-accent">
+                          <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-black text-on-accent">
                             {formatUnreadBadge(unreadChat)}
                           </span>
                         )}
@@ -276,14 +297,16 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                           close();
                           setNotificationsDialogOpen(true);
                         }}
-                        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-2xl border border-line/80 bg-paper/55 p-3 text-start text-xs font-bold text-ink transition outline-none hover:border-ink/30 hover:bg-paper focus-visible:ring-2 focus-visible:ring-accent/40"
                       >
-                        <span className="flex items-center gap-2.5">
-                          <Bell className="size-4 text-ink-soft" aria-hidden="true" />
-                          <span>اعلان‌ها</span>
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-line/70 bg-surface text-ink-soft">
+                            <Bell className="size-4" aria-hidden="true" />
+                          </span>
+                          <span className="truncate">اعلان‌ها</span>
                         </span>
                         {unreadNotifications > 0 && (
-                          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-black text-on-accent">
+                          <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-black text-on-accent">
                             {formatUnreadBadge(unreadNotifications)}
                           </span>
                         )}
@@ -292,20 +315,20 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                   )}
 
                   {/* Inline theme swatches */}
-                  <div className="border-b border-line px-3 py-2.5">
+                  <div className="rounded-2xl border border-line/80 bg-paper/55 p-3.5">
                     <RadioGroup
                       aria-label="تم"
                       value={settings.theme}
                       onChange={(val) => updateSettings({theme: val as ReaderTheme})}
-                      className="flex flex-col gap-2"
+                      className="flex flex-col gap-3"
                     >
-                      <div className="flex items-center justify-between">
-                        <Label className="text-xs font-semibold text-ink-soft">تم</Label>
-                        <span className="text-[11px] font-bold text-ink">
+                      <div className="flex items-center gap-2">
+                        <Label className="text-xs font-bold text-ink-soft">تم</Label>
+                        <span className="inline-flex h-6 items-center rounded-full border border-line/80 bg-surface px-2.5 text-[11px] font-bold text-ink">
                           {THEME_META[settings.theme].label}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-1.5">
+                      <div className="grid grid-cols-5 justify-items-center gap-2">
                         {THEME_ORDER.map((themeKey) => {
                           const meta = THEME_META[themeKey];
                           return (
@@ -334,18 +357,18 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                   </div>
 
                   {/* Display settings & App settings */}
-                  <div className="flex flex-col gap-0.5 py-1">
+                  <div className="divide-y divide-line/60 overflow-hidden rounded-2xl border border-line/80 bg-paper/45">
                     <button
                       type="button"
                       onClick={() => {
                         close();
                         setDisplayDialogOpen(true);
                       }}
-                      className="flex h-9 cursor-pointer items-center gap-2.5 rounded-xl px-3 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                      className="flex h-11 w-full cursor-pointer items-center gap-3 px-3.5 text-xs font-bold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
                     >
                       <span
                         dir="ltr"
-                        className="inline-flex w-4 justify-center text-xs font-black text-ink-soft"
+                        className="inline-flex size-6 items-center justify-center rounded-lg border border-line/70 bg-surface text-[11px] font-black text-ink-soft"
                         aria-hidden="true"
                       >
                         Aa
@@ -356,7 +379,7 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                     <Link
                       to="/profile"
                       onClick={close}
-                      className="flex h-10 items-center gap-2.5 rounded-xl px-3 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                      className="flex h-11 items-center gap-3 px-3.5 text-xs font-bold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
                     >
                       <UserAvatar avatarKey={user.avatarKey} name={user.name} size="xs" />
                       پروفایل من
@@ -365,28 +388,28 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                     <Link
                       to="/settings"
                       onClick={close}
-                      className="flex h-9 items-center gap-2.5 rounded-xl px-3 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                      className="flex h-11 items-center gap-3 px-3.5 text-xs font-bold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
                     >
-                      <Settings className="size-4 text-ink-soft" aria-hidden="true" />
+                      <span className="inline-flex size-6 items-center justify-center rounded-lg border border-line/70 bg-surface text-ink-soft">
+                        <Settings className="size-3.5" aria-hidden="true" />
+                      </span>
                       تنظیمات
                     </Link>
                   </div>
 
                   {/* Logout */}
-                  <div className="border-t border-line pt-1">
-                    <button
-                      type="button"
-                      disabled={logout.isPending}
-                      onClick={() => {
-                        close();
-                        logout.mutate();
-                      }}
-                      className="flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 text-xs font-semibold text-danger transition outline-none hover:bg-danger-soft focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-50"
-                    >
-                      <LogOut className="size-4" aria-hidden="true" />
-                      خروج
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    disabled={logout.isPending}
+                    onClick={() => {
+                      close();
+                      logout.mutate();
+                    }}
+                    className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-danger/20 bg-danger-soft/60 px-4 text-xs font-bold text-danger transition outline-none hover:bg-danger-soft focus-visible:ring-2 focus-visible:ring-danger/40 disabled:opacity-50"
+                  >
+                    <LogOut className="size-4" aria-hidden="true" />
+                    خروج از حساب
+                  </button>
                 </div>
               </>
             )}

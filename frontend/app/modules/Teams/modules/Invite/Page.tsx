@@ -30,11 +30,12 @@ function InviteLandingPage() {
     retry: false
   });
   const currentUser = meQuery.data?.status === 200 ? meQuery.data.data : null;
-  const isAuthResolved = !meQuery.isPending;
+  const isAuthLoading = meQuery.isPending || (meQuery.isFetching && !currentUser);
 
   const inviteQuery = useGetInvite(token, {
     query: {
-      retry: false
+      retry: false,
+      enabled: Boolean(currentUser)
     }
   });
 
@@ -66,13 +67,13 @@ function InviteLandingPage() {
       </div>
 
       <Card className="w-full max-w-md p-8">
-        {inviteQuery.isPending || !isAuthResolved ? (
+        {isAuthLoading || (Boolean(currentUser) && inviteQuery.isPending) ? (
           <div className="flex flex-col items-center gap-4 py-6">
             <div className="size-12 animate-pulse rounded-2xl bg-line/60" />
             <div className="h-5 w-48 animate-pulse rounded-full bg-line/60" />
             <div className="h-4 w-64 animate-pulse rounded-full bg-line/40" />
           </div>
-        ) : isInviteAuthRequired && !currentUser ? (
+        ) : !currentUser || isInviteAuthRequired ? (
           <div className="flex flex-col items-center gap-5 text-center">
             <span className="grid size-14 place-items-center rounded-2xl bg-accent-soft text-accent">
               <Users className="size-7" aria-hidden="true" />

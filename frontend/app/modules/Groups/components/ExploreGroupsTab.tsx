@@ -152,7 +152,7 @@ export const ExploreGroupsTab = ({filters, onFiltersChange}: ExploreGroupsTabPro
           <div
             role="group"
             aria-label="مرتب‌سازی"
-            className="flex w-fit max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-line bg-paper/70 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap"
+            className="flex h-11 w-full flex-nowrap items-center gap-1 rounded-full border border-line bg-paper/70 p-1 lg:w-fit [&>*]:whitespace-nowrap"
           >
             {GROUP_SORT_OPTIONS.map((opt) => {
               const isSelected = filters.sort === opt.value;
@@ -163,7 +163,7 @@ export const ExploreGroupsTab = ({filters, onFiltersChange}: ExploreGroupsTabPro
                   aria-pressed={isSelected}
                   onClick={() => onFiltersChange({sort: opt.value})}
                   className={cn(
-                    'h-8 cursor-pointer rounded-full px-3 text-xs font-bold transition outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
+                    'flex h-9 flex-1 cursor-pointer items-center justify-center rounded-full px-3 text-xs font-bold transition outline-none focus-visible:ring-2 focus-visible:ring-accent/40 lg:flex-none',
                     isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink'
                   )}
                 >
@@ -177,7 +177,7 @@ export const ExploreGroupsTab = ({filters, onFiltersChange}: ExploreGroupsTabPro
           <div
             role="group"
             aria-label="فیلتر دسترسی"
-            className="flex w-fit max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-line bg-paper/70 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap"
+            className="flex h-11 w-full flex-nowrap items-center gap-1 rounded-full border border-line bg-paper/70 p-1 lg:w-fit [&>*]:whitespace-nowrap"
           >
             {GROUP_ACCESS_FILTER_OPTIONS.map((opt) => {
               const currentAccess = filters.access ?? 'all';
@@ -191,7 +191,7 @@ export const ExploreGroupsTab = ({filters, onFiltersChange}: ExploreGroupsTabPro
                     onFiltersChange({access: opt.value === 'all' ? undefined : (opt.value as GroupAccess)})
                   }
                   className={cn(
-                    'h-8 cursor-pointer rounded-full px-3 text-xs font-bold transition outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
+                    'flex h-9 flex-1 cursor-pointer items-center justify-center rounded-full px-3 text-xs font-bold transition outline-none focus-visible:ring-2 focus-visible:ring-accent/40 lg:flex-none',
                     isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink'
                   )}
                 >
@@ -203,15 +203,11 @@ export const ExploreGroupsTab = ({filters, onFiltersChange}: ExploreGroupsTabPro
         </div>
 
         {/* Category chips */}
-        <div
-          role="group"
-          aria-label="فیلتر دسته‌بندی"
-          className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden [&>*]:shrink-0"
-        >
+        <div role="group" aria-label="فیلتر دسته‌بندی" className="flex flex-wrap items-center gap-2">
           <Chip
             variant={!filters.category ? 'selected' : 'subtle'}
+            size="sm"
             onPress={() => onFiltersChange({category: undefined})}
-            className="px-3 py-1 text-xs"
           >
             همه
             {totalCategoryCount > 0 && <span className="opacity-75">({toFaNumber(totalCategoryCount)})</span>}
@@ -224,8 +220,8 @@ export const ExploreGroupsTab = ({filters, onFiltersChange}: ExploreGroupsTabPro
               <Chip
                 key={category}
                 variant={isSelected ? 'selected' : 'subtle'}
+                size="sm"
                 onPress={() => onFiltersChange({category: isSelected ? undefined : category})}
-                className="px-3 py-1 text-xs"
               >
                 {GROUP_CATEGORY_LABELS[category]}
                 {count != null && <span className="opacity-75">({toFaNumber(count)})</span>}

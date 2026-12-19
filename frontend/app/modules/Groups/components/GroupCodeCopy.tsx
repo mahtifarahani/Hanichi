@@ -35,7 +35,7 @@ export const GroupCodeCopy = ({code, className}: GroupCodeCopyProps) => {
       title="کپی کد گروه"
       aria-label={`کپی کد گروه ${code}`}
       className={cn(
-        'inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-line bg-paper px-3 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30',
+        'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 text-xs font-bold leading-none text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30',
         className
       )}
     >

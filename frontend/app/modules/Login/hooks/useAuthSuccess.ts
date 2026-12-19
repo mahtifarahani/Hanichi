@@ -9,7 +9,7 @@ export const useAuthSuccess = (redirect?: string) => {
   const navigate = useNavigate();
 
   return async () => {
-    await queryClient.invalidateQueries({queryKey: getGetMeQueryKey()});
+    await queryClient.resetQueries({queryKey: getGetMeQueryKey()});
     await navigate({to: redirect ?? '/'});
   };
 };

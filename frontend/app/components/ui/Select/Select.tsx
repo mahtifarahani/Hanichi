@@ -22,7 +22,8 @@ export type SelectOption = {
 };
 
 export type SelectProps = {
-  label: string;
+  label?: string;
+  'aria-label'?: string;
   options: SelectOption[];
   value: string | null;
   onChange: (value: string) => void;
@@ -36,6 +37,7 @@ export type SelectProps = {
 
 export const Select = ({
   label,
+  'aria-label': ariaLabel,
   options,
   value,
   onChange,
@@ -45,36 +47,46 @@ export const Select = ({
   size = 'md',
   className
 }: SelectProps) => {
-  const selectedStyle = options.find((option) => option.id === value)?.style;
+  const selectedOption = options.find((option) => option.id === value);
+  const selectedStyle = selectedOption?.style;
   const handleSelectionChange = (key: Key | null) => {
     if (key != null) onChange(String(key));
   };
 
   return (
     <AriaSelect
+      aria-label={!label ? ariaLabel : undefined}
       selectedKey={value}
       onSelectionChange={handleSelectionChange}
       isDisabled={isDisabled}
       isInvalid={!!errorMessage}
       placeholder={placeholder}
-      className={cn('flex flex-col gap-2', className)}
+      className={cn('flex flex-col', label ? 'gap-2' : 'gap-0', className)}
     >
-      <Label className={cn('font-semibold text-ink-soft', size === 'sm' ? 'text-xs font-bold' : 'text-sm')}>
-        {label}
-      </Label>
+      {label ? (
+        <Label className={cn('font-semibold text-ink-soft', size === 'sm' ? 'text-xs font-bold' : 'text-sm')}>
+          {label}
+        </Label>
+      ) : null}
       <AriaButton
         className={cn(
-          'flex w-full cursor-pointer items-center justify-between gap-2 rounded-2xl border-2 border-line bg-surface px-4 text-start text-ink outline-none transition',
-          size === 'sm' ? 'h-10 rounded-xl px-3 text-sm font-bold' : 'h-12 text-base',
-          'focus-visible:border-ink disabled:cursor-not-allowed disabled:opacity-50',
+          'flex w-full cursor-pointer items-center justify-between gap-2 bg-surface text-start text-ink outline-none transition',
+          size === 'sm'
+            ? 'h-9 rounded-xl border border-line px-3 text-xs font-bold hover:border-ink/40'
+            : 'h-12 rounded-2xl border-2 border-line px-4 text-base',
+          'focus-visible:border-ink focus-visible:ring-4 focus-visible:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-50',
           errorMessage && 'border-danger'
         )}
       >
-        <SelectValue className="truncate data-[placeholder]:text-ink-soft/60" style={selectedStyle} />
+        <SelectValue className="min-w-0 truncate data-[placeholder]:text-ink-soft/60" style={selectedStyle}>
+          {({defaultChildren, isPlaceholder}) =>
+            isPlaceholder ? defaultChildren : (selectedOption?.label ?? defaultChildren)
+          }
+        </SelectValue>
         <ChevronDown className="size-4 shrink-0 text-ink-soft" />
       </AriaButton>
       <FieldError className="text-sm text-danger">{errorMessage}</FieldError>
-      <Popover className="motion-popover z-50 w-(--trigger-width) overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-lg">
+      <Popover className="motion-popover z-50 min-w-(--trigger-width) max-w-[min(90vw,18rem)] overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-lg">
         <ListBox items={options} className="max-h-60 overflow-auto outline-none">
           {(item) => (
             <ListBoxItem
@@ -88,7 +100,9 @@ export const Select = ({
                     <span className="truncate" style={item.style}>
                       {item.label}
                     </span>
-                    {item.description && <span className="text-xs text-ink-soft">{item.description}</span>}
+                    {item.description && (
+                      <span className="text-xs leading-relaxed text-ink-soft">{item.description}</span>
+                    )}
                   </span>
                   {isSelected && <Check className="size-4 shrink-0 text-accent" />}
                 </>
