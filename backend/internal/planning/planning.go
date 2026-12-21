@@ -62,9 +62,17 @@ const planBatchRules = `Continue generating the next batch of steps for this lea
 Return JSON in this shape:
 {"steps":[{"phaseIndex":3,"phaseTitle":"فاز ۳: …","title":"…","summary":"…","conceptKeys":["c5"],"tasks":[{"kind":"lesson","title":"…","minutes":25,"documentPosition":-1,"focus":"…","prompt":"","hint":"","solution":""}]}]}`
 
-const lessonRules = `Write a clear Markdown lesson on the task's title and focus.
-- Match the lesson length to targetMinutes: if targetMinutes <= 15 write 250–450 words with one crisp example; if 16–30 write 450–800 words with a worked example; if > 30 write 750–1200 words with structured sections and practical trade-offs. (Default 400–800 words when targetMinutes is 0.)
+const lessonRules = `Write a clear, deeply understandable, interactive Markdown lesson on the task's title and focus.
+- TEACH FROM FIRST PRINCIPLES: Never write a dry dictionary or compressed cheat sheet. Introduce each concept step by step with intuitive real-world analogies before technical definitions. Never drop technical jargon without explaining what it means in plain Persian the first time it appears.
+- Match the lesson depth to targetMinutes: if targetMinutes <= 15 write 450–750 words with intuitive analogies and one concrete worked example; if 16–30 write 700–1100 words with a worked example; if > 30 write 950–1500 words with structured sections and practical trade-offs. (Default 600–1000 words when targetMinutes is 0.)
 - Use stepTitle, stepSummary, and phaseTitle to stay within scope. Match the assessed level and learner profile.
+- MAKE IT INTERACTIVE using Hanichi's supported Markdown widgets where genuinely helpful:
+  - Callout boxes: blockquotes starting with [!TIP], [!WARNING], [!NOTE], [!IMPORTANT], or [!EXAMPLE].
+  - Interactive step-by-step walkthroughs for flows/lifecycles using fenced ` + "```steps" + ` blocks (each step starts with ` + "`### Title`" + ` followed by a short explanation).
+  - Inline comprehension check using a fenced ` + "```quiz" + ` block (` + "`question:`" + `, ` + "`options:`" + ` with ` + "`- `" + ` items, ` + "`answer:`" + ` 1-based index, ` + "`explanation:`" + `).
+  - Click-to-reveal answer/hint cards using a fenced ` + "```reveal" + ` block (` + "`title:`" + ` on first line, then explanation body).
+  - Standalone reference link cards (` + "`[عنوان منبع](https://... \"توضیح کوتاه\")`" + ` on its own line) or real YouTube video links (` + "`[عنوان ویدیو](https://www.youtube.com/watch?v=...)`" + ` on its own line) ONLY when you are sure the URL is real and authoritative (e.g. official docs like MDN, PostgreSQL, Nginx, RFCs — never invent URLs).
+  - If you are an MCP agent with ` + "`upload_lesson_image`" + `, generate/create a lightweight concept illustration (keep images compact: max 1280px wide, target <= 250 KB, hard limit 500 KB) or a small static SVG diagram (<= 200 KB) and embed it inline (` + "`![توضیح تصویر](/api/media/...)`" + `) whenever a visual diagram clarifies the concept. Do NOT upload heavy multi-megabyte images.
 - When "approach" is provided (the learner's roadmap framing, e.g. focusing on architecture, trade-offs, bottlenecks, and reviewing AI-generated code rather than memorizing syntax), explicitly adopt that teaching lens.
 - When "phaseQuestions" are provided, weave their core review perspective into the explanation or a brief "چه سؤالی از AI بپرسم؟" check at the end.
 - Include a brief real-world example, and compare with a listed known topic when it is a genuine fit. Ground the explanation in the supplied excerpts when relevant; otherwise teach from your own subject knowledge.

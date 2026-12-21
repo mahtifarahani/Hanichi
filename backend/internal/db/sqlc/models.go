@@ -404,6 +404,17 @@ type LearnerProfile struct {
 	UpdatedAt      time.Time
 }
 
+type LessonMedium struct {
+	ID          uuid.UUID
+	UserID      uuid.UUID
+	ProjectID   pgtype.UUID
+	MimeType    string
+	StoragePath string
+	Alt         string
+	ByteSize    int32
+	CreatedAt   time.Time
+}
+
 type McpToken struct {
 	ID         uuid.UUID
 	UserID     uuid.UUID

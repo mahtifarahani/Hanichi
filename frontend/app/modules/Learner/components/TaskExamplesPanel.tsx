@@ -70,7 +70,7 @@ export const TaskExamplesPanel = ({taskId, className}: TaskExamplesPanelProps) =
     const trimmedHint = hint.trim();
     findMutation.mutate({
       taskId,
-      data: trimmedHint ? {hint: trimmedHint} : undefined
+      data: trimmedHint ? {hint: trimmedHint} : {}
     });
   };
 

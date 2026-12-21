@@ -32,6 +32,7 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/health"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/learner"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/mcp"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/media"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/notifications"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/plan"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/podcast"
@@ -108,8 +109,10 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 	if err != nil {
 		return nil, err
 	}
-	projectsSvc := projects.NewService(pool, inserter, filestore.Store{Dir: cfg.UploadDir}, log,
+	fileStore := filestore.Store{Dir: cfg.UploadDir}
+	projectsSvc := projects.NewService(pool, inserter, fileStore, log,
 		projects.WithDiscovery(aiSvc, nil, ""))
+	mediaSvc := media.NewService(pool, fileStore)
 
 	progressSvc := progress.NewService(pool)
 	learnerSvc := learner.NewService(pool, inserter, aiSvc)
@@ -195,9 +198,10 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 	})
 	root.Handle("/mcp", mcp.StreamHandler(mcpSvc, mcp.Services{
 		Projects: projectsSvc, Learner: learnerSvc, Assessment: assessmentSvc,
-		Plan: planSvc, Practice: practiceSvc, Progress: progressSvc,
+		Plan: planSvc, Practice: practiceSvc, Progress: progressSvc, Media: mediaSvc,
 	}, log))
-	// The WebSocket is a raw route outside the OpenAPI spec; it authenticates with the session cookie.
+	// Raw binary media & WebSocket routes live outside the OpenAPI spec and authenticate with the session cookie.
+	root.With(auth.Middleware(authSvc)).Get("/api/media/{mediaId}", media.ServeHandler(mediaSvc))
 	root.With(auth.Middleware(authSvc)).Get("/api/ws", hub.Handler())
 	root.Mount("/api", apiRouter)
 
