@@ -3,11 +3,6 @@ name: hanichi
 
 # API server and worker run the same image with the same configuration and share the uploads volume.
 x-backend: &backend
-  build:
-    context: ../backend
-    args:
-      ALPINE_MIRROR: ${ALPINE_MIRROR:-https://dl-cdn.alpinelinux.org/alpine}
-      GOPROXY: ${GOPROXY:-https://proxy.golang.org|https://goproxy.io|https://goproxy.cn|direct}
   image: hanichi-backend
   restart: unless-stopped
   depends_on:
@@ -80,10 +75,16 @@ services:
   # Serves the API; it only enqueues background jobs.
   backend:
     <<: *backend
+    build:
+      context: ../backend
+      args:
+        ALPINE_MIRROR: ${ALPINE_MIRROR:-https://dl-cdn.alpinelinux.org/alpine}
+        GOPROXY: ${GOPROXY:-https://proxy.golang.org|https://goproxy.io|https://goproxy.cn|direct}
 
   # Same image and configuration; works the background jobs (source ingestion, project titles).
   worker:
     <<: *backend
+    pull_policy: never
     entrypoint: ["/app/worker"]
 
   web:

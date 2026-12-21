@@ -3,3 +3,10 @@ dist
 public/webfont/pelak
 public/webfont/licensed
 .env*
+.tanstack
+.oxfmtrc.json
+.oxlintrc.json
+orval.config.ts
+pwa-assets.config.ts
+*.log
+.DS_Store

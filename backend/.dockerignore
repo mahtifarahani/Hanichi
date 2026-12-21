@@ -1,2 +1,6 @@
 **/*_test.go
 .env*
+oapi-codegen.yaml
+sqlc.yaml
+internal/db/queries
+internal/db/dbtest
