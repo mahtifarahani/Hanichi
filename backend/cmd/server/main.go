@@ -13,6 +13,7 @@ import (
 
 	"github.com/mahtifarahani/hanichi/backend/internal/config"
 	"github.com/mahtifarahani/hanichi/backend/internal/db"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/auth"
 	"github.com/mahtifarahani/hanichi/backend/internal/server"
 )
 
@@ -47,6 +48,11 @@ func run() error {
 
 	if err := db.Migrate(ctx, pool); err != nil {
 		return err
+	}
+	if cfg.AdminBootstrapUserID != nil {
+		if err := auth.BootstrapSuperAdmin(ctx, pool, *cfg.AdminBootstrapUserID); err != nil {
+			return err
+		}
 	}
 
 	srv, err := server.New(cfg, pool, log)

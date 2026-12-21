@@ -14,18 +14,27 @@ import (
 )
 
 const createSession = `-- name: CreateSession :exec
-INSERT INTO sessions (token_hash, user_id, expires_at)
-VALUES ($1, $2, $3)
+INSERT INTO sessions (token_hash, user_id, expires_at, ip, user_agent, last_seen_at)
+VALUES ($1, $2, $3, NULLIF($4::text, '')::inet, NULLIF($5::text, ''), now())
 `
 
 type CreateSessionParams struct {
 	TokenHash []byte
 	UserID    uuid.UUID
 	ExpiresAt time.Time
+	Ip        string
+	UserAgent string
 }
 
+// ip and user_agent are optional: an empty string stores NULL.
 func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) error {
-	_, err := q.db.Exec(ctx, createSession, arg.TokenHash, arg.UserID, arg.ExpiresAt)
+	_, err := q.db.Exec(ctx, createSession,
+		arg.TokenHash,
+		arg.UserID,
+		arg.ExpiresAt,
+		arg.Ip,
+		arg.UserAgent,
+	)
 	return err
 }
 
@@ -48,10 +57,11 @@ func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) error {
 }
 
 const getSessionUser = `-- name: GetSessionUser :one
-SELECT u.id, u.email, u.name, u.created_at, u.onboarded_at, u.avatar_key
+SELECT u.id, u.email, u.name, u.created_at, u.onboarded_at, u.avatar_key, u.role,
+       s.id AS session_id, s.last_seen_at
 FROM sessions s
 JOIN users u ON u.id = s.user_id
-WHERE s.token_hash = $1 AND s.expires_at > now()
+WHERE s.token_hash = $1 AND s.expires_at > now() AND u.suspended_at IS NULL
 `
 
 type GetSessionUserRow struct {
@@ -61,8 +71,12 @@ type GetSessionUserRow struct {
 	CreatedAt   time.Time
 	OnboardedAt *time.Time
 	AvatarKey   pgtype.Text
+	Role        string
+	SessionID   uuid.UUID
+	LastSeenAt  *time.Time
 }
 
+// Suspended accounts have no valid sessions.
 func (q *Queries) GetSessionUser(ctx context.Context, tokenHash []byte) (GetSessionUserRow, error) {
 	row := q.db.QueryRow(ctx, getSessionUser, tokenHash)
 	var i GetSessionUserRow
@@ -73,6 +87,20 @@ func (q *Queries) GetSessionUser(ctx context.Context, tokenHash []byte) (GetSess
 		&i.CreatedAt,
 		&i.OnboardedAt,
 		&i.AvatarKey,
+		&i.Role,
+		&i.SessionID,
+		&i.LastSeenAt,
 	)
 	return i, err
+}
+
+const touchSessionLastSeen = `-- name: TouchSessionLastSeen :exec
+UPDATE sessions SET last_seen_at = now()
+WHERE token_hash = $1 AND (last_seen_at IS NULL OR last_seen_at < now() - interval '5 minutes')
+`
+
+// Writes at most once every 5 minutes per session.
+func (q *Queries) TouchSessionLastSeen(ctx context.Context, tokenHash []byte) error {
+	_, err := q.db.Exec(ctx, touchSessionLastSeen, tokenHash)
+	return err
 }

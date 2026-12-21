@@ -15,7 +15,7 @@ COPY cmd ./cmd
 COPY internal ./internal
 RUN --mount=type=cache,id=hanichi-go-mod,target=/go/pkg/mod \
     --mount=type=cache,id=hanichi-go-build,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/worker
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/worker ./cmd/admin
 
 # poppler-utils provides pdfinfo and pdftotext for PDF sources; ca-certificates for crawling https sites.
 FROM alpine:3.23
@@ -24,9 +24,10 @@ RUN sed -i "s|https://dl-cdn.alpinelinux.org/alpine|${ALPINE_MIRROR%/}|g" /etc/a
     && apk add --no-cache poppler-utils ca-certificates tzdata ffmpeg \
     && addgroup -S -g 10001 app && adduser -S -u 10001 -G app -h /home/app app \
     && mkdir -p /data/uploads && chown app:app /data/uploads
-COPY --from=build /out/server /out/worker /app/
+COPY --from=build /out/server /out/worker /out/admin /app/
 USER app
 ENV UPLOAD_DIR=/data/uploads
 EXPOSE 8080
 # The worker image is the same: run it with `entrypoint: ["/app/worker"]`.
+# Staff roles from a shell: `docker compose exec backend /app/admin list` (see cmd/admin).
 ENTRYPOINT ["/app/server"]

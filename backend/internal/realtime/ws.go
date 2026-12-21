@@ -36,6 +36,7 @@ func (h *Hub) Handler() http.HandlerFunc {
 		}
 		ws.SetReadLimit(readLimit)
 		c := newClient(user.ID)
+		c.sessionID, _ = auth.CurrentSessionID(r.Context())
 		h.add(c)
 		defer h.remove(c)
 		defer c.close()

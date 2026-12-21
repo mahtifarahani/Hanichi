@@ -1,3 +1,4 @@
+export * from './admin/admin';
 export * from './ai-settings/ai-settings';
 export * from './assessment/assessment';
 export * from './auth/auth';

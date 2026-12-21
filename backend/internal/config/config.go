@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/mahtifarahani/hanichi/backend/internal/ai"
 	"github.com/mahtifarahani/hanichi/backend/internal/crypto"
 )
@@ -33,6 +35,10 @@ type Config struct {
 	// IngestWorkers is how many sources the worker ingests at the same time.
 	IngestWorkers     int
 	LearnerJobTimeout time.Duration
+
+	// AdminBootstrapUserID, when set, is promoted to super_admin at startup while the platform has
+	// no active super admin. It is ignored once one exists.
+	AdminBootstrapUserID *uuid.UUID
 }
 
 func Load() (Config, error) {
@@ -75,6 +81,13 @@ func Load() (Config, error) {
 			return c, fmt.Errorf("COOKIE_SECURE: %w", err)
 		}
 		c.CookieSecure = b
+	}
+	if v := strings.TrimSpace(os.Getenv("ADMIN_BOOTSTRAP_USER_ID")); v != "" {
+		id, err := uuid.Parse(v)
+		if err != nil {
+			return c, fmt.Errorf("ADMIN_BOOTSTRAP_USER_ID must be a user id (UUID): %w", err)
+		}
+		c.AdminBootstrapUserID = &id
 	}
 	if v := os.Getenv("SESSION_TTL"); v != "" {
 		d, err := time.ParseDuration(v)

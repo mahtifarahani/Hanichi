@@ -169,7 +169,10 @@ func (q *Queries) ExpireOtherAgentJobs(ctx context.Context, arg ExpireOtherAgent
 }
 
 const findMCPToken = `-- name: FindMCPToken :one
-SELECT id, user_id, scopes FROM mcp_tokens WHERE secret_hash = $1
+SELECT t.id, t.user_id, t.scopes
+FROM mcp_tokens t
+JOIN users u ON u.id = t.user_id
+WHERE t.secret_hash = $1 AND u.suspended_at IS NULL
 `
 
 type FindMCPTokenRow struct {
@@ -178,6 +181,7 @@ type FindMCPTokenRow struct {
 	Scopes []string
 }
 
+// Tokens of suspended accounts stop working immediately.
 func (q *Queries) FindMCPToken(ctx context.Context, secretHash []byte) (FindMCPTokenRow, error) {
 	row := q.db.QueryRow(ctx, findMCPToken, secretHash)
 	var i FindMCPTokenRow

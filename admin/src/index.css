@@ -1,0 +1,23 @@
+@import '@bonyad/ui/styles.css';
+@import '@bonyad/ravand/styles.css';
+
+/* Hanichi brand primary palette (light: #e8590c, dark: #f28749) */
+:root:not(.dark) {
+  --primary: #e8590c;
+  --primary-foreground: #ffffff;
+  --primary-hover: #d14d08;
+  --chart-1: #e8590c;
+  --shadow-primary:
+    inset 0 1px 0 0 oklch(1 0 0 / 18%), 0 1px 2px 0 oklch(0.54 0.19 42 / 30%),
+    0 4px 10px -4px oklch(0.62 0.2 42 / 45%);
+}
+
+.dark {
+  --primary: #f28749;
+  --primary-foreground: #16181d;
+  --primary-hover: #f69a63;
+  --chart-1: #f28749;
+  --shadow-primary:
+    inset 0 1px 0 0 oklch(1 0 0 / 28%), 0 1px 2px 0 oklch(0 0 0 / 40%),
+    0 4px 14px -4px oklch(0.73 0.15 48 / 40%);
+}

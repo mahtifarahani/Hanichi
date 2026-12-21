@@ -24,7 +24,8 @@ RETURNING handle, name, avatar_key, bio, profile_shared, show_badges, show_strea
 SELECT id AS user_id, handle, name, avatar_key, bio, created_at,
        show_badges, show_streak, show_heatmap, show_projects, featured_badges
 FROM users
-WHERE handle IS NOT NULL AND lower(handle) = lower(sqlc.arg(handle)::text) AND profile_shared;
+WHERE handle IS NOT NULL AND lower(handle) = lower(sqlc.arg(handle)::text) AND profile_shared
+  AND suspended_at IS NULL;
 
 -- name: ListPublicProjects :many
 WITH steps AS (

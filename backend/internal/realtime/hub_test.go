@@ -135,7 +135,7 @@ func TestTwoConnectionsOfOneUserBothReceiveEvents(t *testing.T) {
 			t.Fatalf("hello = %+v", hello)
 		}
 	}
-	if n := e.hub.ConnectionCount(e.users["alice"]); n != 2 {
+	if n := e.hub.UserConnectionCount(e.users["alice"]); n != 2 {
 		t.Fatalf("alice connections = %d", n)
 	}
 
@@ -159,10 +159,10 @@ func TestTwoConnectionsOfOneUserBothReceiveEvents(t *testing.T) {
 	// Closing one socket leaves the other working.
 	_ = a1.Close(websocket.StatusNormalClosure, "")
 	deadline := time.Now().Add(3 * time.Second)
-	for e.hub.ConnectionCount(e.users["alice"]) != 1 && time.Now().Before(deadline) {
+	for e.hub.UserConnectionCount(e.users["alice"]) != 1 && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)
 	}
-	if n := e.hub.ConnectionCount(e.users["alice"]); n != 1 {
+	if n := e.hub.UserConnectionCount(e.users["alice"]); n != 1 {
 		t.Fatalf("alice connections after close = %d", n)
 	}
 }
@@ -257,6 +257,61 @@ func TestPublishChunksLargeAudiences(t *testing.T) {
 		t.Fatal(err)
 	}
 	if ev := read(t, ctx, c); ev.Type != TypeConversationRead {
+		t.Fatalf("frame = %+v", ev)
+	}
+}
+
+func TestSessionRevokedClosesSockets(t *testing.T) {
+	e, ctx := newEnv(t)
+	a1, a2, b := e.dial(t, ctx, "alice"), e.dial(t, ctx, "alice"), e.dial(t, ctx, "bob")
+	for _, c := range []*websocket.Conn{a1, a2, b} {
+		read(t, ctx, c) // hello
+	}
+	if n := e.hub.ConnectionCount(); n != 3 {
+		t.Fatalf("connections = %d", n)
+	}
+	// A revocation for another session id leaves alice's sockets open.
+	if err := PublishSessionRevoked(ctx, e.pool, e.users["alice"], uuid.New()); err != nil {
+		t.Fatal(err)
+	}
+	if err := Publish(ctx, e.pool, []uuid.UUID{e.users["alice"]}, Event{Type: TypeConversationRead}); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []*websocket.Conn{a1, a2} {
+		if ev := read(t, ctx, c); ev.Type != TypeConversationRead {
+			t.Fatalf("frame = %+v", ev)
+		}
+		if ev := read(t, ctx, c); ev.Type != TypeUnread {
+			t.Fatalf("frame = %+v", ev)
+		}
+	}
+	// Then revoking all of alice's sessions closes both her sockets on every process.
+	if err := PublishSessionRevoked(ctx, e.pool, e.users["alice"]); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []*websocket.Conn{a1, a2} {
+		rctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		_, _, err := c.Read(rctx)
+		cancel()
+		if err == nil {
+			t.Fatal("revoked socket still delivers frames")
+		}
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	for e.hub.UserConnectionCount(e.users["alice"]) != 0 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if n := e.hub.UserConnectionCount(e.users["alice"]); n != 0 {
+		t.Fatalf("alice connections = %d", n)
+	}
+	if n := e.hub.UserConnectionCount(e.users["bob"]); n != 1 {
+		t.Fatalf("bob connections = %d", n)
+	}
+	// Bob is untouched: his socket still answers.
+	if err := b.Write(ctx, websocket.MessageText, []byte(`{"type":"ping"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if ev := read(t, ctx, b); ev.Type != TypePong {
 		t.Fatalf("frame = %+v", ev)
 	}
 }

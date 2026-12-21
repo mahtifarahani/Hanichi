@@ -55,6 +55,7 @@ SELECT id AS user_id, handle, name, avatar_key, bio, created_at,
        show_badges, show_streak, show_heatmap, show_projects, featured_badges
 FROM users
 WHERE handle IS NOT NULL AND lower(handle) = lower($1::text) AND profile_shared
+  AND suspended_at IS NULL
 `
 
 type GetSharedProfileByHandleRow struct {

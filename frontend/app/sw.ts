@@ -21,7 +21,8 @@ registerRoute(
   new NavigationRoute(createHandlerBoundToURL('/index.html'), {
     denylist: [
       /^\/api\//,
-      /^\/mcp/,
+      /^\/admin(\/|$)/,
+      /^\/mcp(\/|$)/,
       /^\/pyodide\//,
       /^\/webfont\//,
       /^\/version\.json/,

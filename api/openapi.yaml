@@ -30,6 +30,8 @@ tags:
   - name: chat
   - name: comments
   - name: notifications
+  - name: admin
+    description: Staff-only operations under /admin. Every call needs a moderator, admin or super_admin session.
 
 security:
   - sessionCookie: []
@@ -112,6 +114,14 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: '`account_suspended`: correct credentials, but the account is suspended'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /auth/logout:
     post:
@@ -4384,6 +4394,1432 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  # ------------------------------------------------------------ admin panel
+  /admin/me:
+    get:
+      tags: [admin]
+      operationId: adminGetMe
+      summary: The signed-in staff member and their permissions
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMe'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/overview:
+    get:
+      tags: [admin]
+      operationId: adminGetOverview
+      summary: Platform-wide counters
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOverview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/overview/timeseries:
+    get:
+      tags: [admin]
+      operationId: adminGetOverviewTimeseries
+      summary: 'Daily values of one metric (UTC days, zero-filled)'
+      parameters:
+        - name: metric
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/AdminTimeseriesMetric'
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [7, 30, 90]
+            default: 30
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTimeseries'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/users:
+    get:
+      tags: [admin]
+      operationId: adminListUsers
+      summary: Search and page through users
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+          description: Case-insensitive substring search
+        - name: role
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AdminRole'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [active, suspended]
+            x-enum-varnames: [AdminListUsersParamsStatusActive, AdminListUsersParamsStatusSuspended]
+        - name: onboarded
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: createdFrom
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: createdTo
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [createdAt, lastLoginAt, name]
+            default: createdAt
+            x-enum-varnames: [AdminListUsersParamsSortCreatedAt, AdminListUsersParamsSortLastLoginAt, AdminListUsersParamsSortName]
+        - name: order
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+            x-enum-varnames: [AdminListUsersParamsOrderAsc, AdminListUsersParamsOrderDesc]
+        - $ref: '#/components/parameters/AdminPage'
+        - $ref: '#/components/parameters/AdminPageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/users/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [admin]
+      operationId: adminGetUser
+      summary: One user with usage details
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      tags: [admin]
+      operationId: adminUpdateUser
+      summary: 'Edit a user''s public profile fields'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserPatch'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [admin]
+      operationId: adminDeleteUser
+      summary: 'Delete the account and everything it owns (super_admin only)'
+      description: '409 `last_owner` (sole owner of a group) or `last_super_admin`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminDeleteUserRequest'
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/users/{userId}/role:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [admin]
+      operationId: adminSetUserRole
+      summary: 'Change a user''s role (super_admin only)'
+      description: '409 `last_super_admin`, `self_action` or `insufficient_rank`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminRoleUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/users/{userId}/suspend:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [admin]
+      operationId: adminSuspendUser
+      summary: Suspend a user and end their sessions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminSuspendRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/users/{userId}/unsuspend:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [admin]
+      operationId: adminUnsuspendUser
+      summary: Lift a suspension
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/users/{userId}/sessions:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [admin]
+      operationId: adminListUserSessions
+      summary: 'A user''s active sessions'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSessionList'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [admin]
+      operationId: adminRevokeUserSessions
+      summary: End every session of a user
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/users/{userId}/sessions/{sessionId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags: [admin]
+      operationId: adminRevokeUserSession
+      summary: End one session
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/users/{userId}/projects:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [admin]
+      operationId: adminListUserProjects
+      summary: 'A user''s projects'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserProjectList'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/projects:
+    get:
+      tags: [admin]
+      operationId: adminListProjects
+      summary: Search and page through projects
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+          description: Case-insensitive substring search
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ProjectStatus'
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: hasFailedSources
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [createdAt, title]
+            default: createdAt
+            x-enum-varnames: [AdminListProjectsParamsSortCreatedAt, AdminListProjectsParamsSortTitle]
+        - name: order
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+            x-enum-varnames: [AdminListUsersParamsOrderAsc, AdminListUsersParamsOrderDesc]
+        - $ref: '#/components/parameters/AdminPage'
+        - $ref: '#/components/parameters/AdminPageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProjectPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/projects/{projectId}:
+    parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [admin]
+      operationId: adminGetProject
+      summary: One project with its sources
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProjectDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [admin]
+      operationId: adminDeleteProject
+      summary: Delete a project and its files
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/sources:
+    get:
+      tags: [admin]
+      operationId: adminListSources
+      summary: Search and page through sources
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+          description: Case-insensitive substring search
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SourceStatus'
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SourceKind'
+        - $ref: '#/components/parameters/AdminPage'
+        - $ref: '#/components/parameters/AdminPageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSourcePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/sources/{sourceId}/retry:
+    parameters:
+      - name: sourceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [admin]
+      operationId: adminRetrySource
+      summary: Queue a failed source again
+      description: '409 `not_failed` when the source has not failed.'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSourceItem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/groups:
+    get:
+      tags: [admin]
+      operationId: adminListGroups
+      summary: Search and page through groups
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+          description: Case-insensitive substring search
+        - name: category
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/GroupCategory'
+        - name: access
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/GroupAccess'
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [createdAt, memberCount, rating]
+            default: createdAt
+            x-enum-varnames: [AdminListGroupsParamsSortCreatedAt, AdminListGroupsParamsSortMemberCount, AdminListGroupsParamsSortRating]
+        - name: order
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+            x-enum-varnames: [AdminListUsersParamsOrderAsc, AdminListUsersParamsOrderDesc]
+        - $ref: '#/components/parameters/AdminPage'
+        - $ref: '#/components/parameters/AdminPageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminGroupPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/groups/{teamId}:
+    parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [admin]
+      operationId: adminGetGroup
+      summary: One group with members and projects
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminGroupDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      tags: [admin]
+      operationId: adminUpdateGroup
+      summary: Edit a group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminGroupPatch'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminGroupDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [admin]
+      operationId: adminDeleteGroup
+      summary: Delete a group
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/groups/{teamId}/regenerate-code:
+    parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [admin]
+      operationId: adminRegenerateGroupCode
+      summary: Issue a new join code
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminGroupCode'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/groups/{teamId}/members/{userId}:
+    parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags: [admin]
+      operationId: adminRemoveGroupMember
+      summary: Remove a member
+      description: '409 `last_owner` for the only owner.'
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/groups/{teamId}/owner:
+    parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [admin]
+      operationId: adminTransferGroupOwner
+      summary: Make a member the owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminGroupOwnerUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminGroupDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/groups/{teamId}/reviews:
+    parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [admin]
+      operationId: adminListGroupReviews
+      summary: 'A group''s ratings and reviews'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminGroupReviewList'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/groups/{teamId}/reviews/{userId}:
+    parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags: [admin]
+      operationId: adminDeleteGroupReview
+      summary: Remove one review
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/comments:
+    get:
+      tags: [admin]
+      operationId: adminListComments
+      summary: Search and page through step comments
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+          description: Case-insensitive substring search
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [comment, question]
+            x-enum-varnames: [AdminListCommentsParamsKindComment, AdminListCommentsParamsKindQuestion]
+        - name: includeDeleted
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: teamId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/AdminPage'
+        - $ref: '#/components/parameters/AdminPageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCommentPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/comments/{commentId}:
+    parameters:
+      - name: commentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags: [admin]
+      operationId: adminDeleteComment
+      summary: 'Hide a comment (soft delete)'
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/comments/{commentId}/restore:
+    parameters:
+      - name: commentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [admin]
+      operationId: adminRestoreComment
+      summary: Restore a hidden comment
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCommentItem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/ai/config:
+    get:
+      tags: [admin]
+      operationId: adminGetAiConfig
+      summary: 'Server default AI configuration (no keys)'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAiConfig'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/ai/usage:
+    get:
+      tags: [admin]
+      operationId: adminGetAiUsage
+      summary: AI usage per day and top users
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            enum: [7, 30, 90]
+            default: 30
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAiUsage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/mcp/tokens:
+    get:
+      tags: [admin]
+      operationId: adminListMcpTokens
+      summary: 'Search and page through MCP tokens (no secrets)'
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+          description: Case-insensitive substring search
+        - $ref: '#/components/parameters/AdminPage'
+        - $ref: '#/components/parameters/AdminPageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMcpTokenPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/mcp/tokens/{tokenId}:
+    parameters:
+      - name: tokenId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags: [admin]
+      operationId: adminRevokeMcpToken
+      summary: Revoke an MCP token
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/mcp/admin-tokens:
+    get:
+      tags: [admin]
+      operationId: adminListPanelMcpTokens
+      summary: 'Admin panel MCP tokens (hca_): your own, or every staff token for a super admin (no secrets)'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPanelMcpTokenList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [admin]
+      operationId: adminCreatePanelMcpToken
+      summary: 'Create an admin panel MCP token; the secret is shown only once'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminPanelMcpTokenCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPanelMcpTokenCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /admin/mcp/admin-tokens/{tokenId}:
+    parameters:
+      - name: tokenId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags: [admin]
+      operationId: adminRevokePanelMcpToken
+      summary: Revoke an admin panel MCP token
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/agent-jobs:
+    get:
+      tags: [admin]
+      operationId: adminListAgentJobs
+      summary: 'Agent jobs (metadata only, never prompts)'
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AdminAgentJobStatus'
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - $ref: '#/components/parameters/AdminPage'
+        - $ref: '#/components/parameters/AdminPageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAgentJobPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/agent-jobs/{jobId}/expire:
+    parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [admin]
+      operationId: adminExpireAgentJob
+      summary: Expire a pending or claimed agent job
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/jobs/stats:
+    get:
+      tags: [admin]
+      operationId: adminGetJobStats
+      summary: Background job counts per queue and state
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminJobStats'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/jobs:
+    get:
+      tags: [admin]
+      operationId: adminListJobs
+      summary: 'Background jobs, newest first'
+      parameters:
+        - name: state
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AdminJobState'
+        - name: queue
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminJobList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/jobs/{jobId}/retry:
+    parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        description: River job id
+    post:
+      tags: [admin]
+      operationId: adminRetryJob
+      summary: Run a job again now
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/jobs/{jobId}/cancel:
+    parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        description: River job id
+    post:
+      tags: [admin]
+      operationId: adminCancelJob
+      summary: Cancel a job
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/jobs/{jobId}:
+    parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^[0-9]{1,19}$'
+        description: River job id
+    delete:
+      tags: [admin]
+      operationId: adminDeleteJob
+      summary: Delete a job that is not running
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/queues:
+    get:
+      tags: [admin]
+      operationId: adminListQueues
+      summary: Background job queues
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminQueueList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/queues/{name}/pause:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+    post:
+      tags: [admin]
+      operationId: adminPauseQueue
+      summary: Pause a queue
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/queues/{name}/resume:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+    post:
+      tags: [admin]
+      operationId: adminResumeQueue
+      summary: Resume a queue
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/announcements:
+    get:
+      tags: [admin]
+      operationId: adminListAnnouncements
+      summary: Sent announcements
+      parameters:
+        - $ref: '#/components/parameters/AdminPage'
+        - $ref: '#/components/parameters/AdminPageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAnnouncementPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [admin]
+      operationId: adminCreateAnnouncement
+      summary: Send an announcement as a notification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAnnouncementCreate'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAnnouncementItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/audit-logs:
+    get:
+      tags: [admin]
+      operationId: adminListAuditLogs
+      summary: 'Audit log, newest first'
+      parameters:
+        - name: action
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: targetType
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 50
+        - name: actorId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAuditLogList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/system/health:
+    get:
+      tags: [admin]
+      operationId: adminGetSystemHealth
+      summary: 'Database, worker, storage and settings status'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSystemHealth'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  # ------------------------------------------------------------ end admin panel
+
 components:
   securitySchemes:
     sessionCookie:
@@ -4398,6 +5834,42 @@ components:
         type: string
 
   parameters:
+    # ------------------------------------------------------------ admin panel
+    AdminPage:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    AdminPageSize:
+      name: pageSize
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    AdminCursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 200
+      description: 'Opaque cursor from the previous page (nextCursor)'
+    AdminLimit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    # ------------------------------------------------------------ end admin panel
     ProjectId:
       name: projectId
       in: path
@@ -4511,6 +5983,20 @@ components:
         type: string
         format: uuid
   responses:
+    # ------------------------------------------------------------ admin panel
+    Conflict:
+      description: The change conflicts with the current state
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    RateLimited:
+      description: 'Too many attempts; try again later'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    # ------------------------------------------------------------ end admin panel
     Forbidden:
       description: Not allowed for your role
       content:
@@ -4543,6 +6029,1325 @@ components:
             $ref: '#/components/schemas/Error'
 
   schemas:
+    # ------------------------------------------------------------ admin panel
+    AdminRole:
+      type: string
+      enum: [user, moderator, admin, super_admin]
+      description: 'Rank order: user < moderator < admin < super_admin'
+      x-enum-varnames: [AdminRoleUser, AdminRoleModerator, AdminRoleAdmin, AdminRoleSuperAdmin]
+    AdminPermission:
+      type: string
+      enum: [overview.read, audit.read, content.moderate, groups.moderate, users.read, users.suspend, users.sessions, users.roles, users.delete, projects.manage, sources.retry, ai.read, mcp.manage, jobs.read, jobs.manage, announcements.send, system.read]
+      x-enum-varnames: [AdminPermissionOverviewRead, AdminPermissionAuditRead, AdminPermissionContentModerate, AdminPermissionGroupsModerate, AdminPermissionUsersRead, AdminPermissionUsersSuspend, AdminPermissionUsersSessions, AdminPermissionUsersRoles, AdminPermissionUsersDelete, AdminPermissionProjectsManage, AdminPermissionSourcesRetry, AdminPermissionAiRead, AdminPermissionMcpManage, AdminPermissionJobsRead, AdminPermissionJobsManage, AdminPermissionAnnouncementsSend, AdminPermissionSystemRead]
+    AdminMe:
+      type: object
+      required: [id, email, name, role, permissions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        avatarKey:
+          type: string
+        role:
+          $ref: '#/components/schemas/AdminRole'
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminPermission'
+    AdminOverviewUsers:
+      type: object
+      required: [total, new7d, new30d, suspended, staff, dau, wau, mau]
+      properties:
+        total:
+          type: integer
+        new7d:
+          type: integer
+        new30d:
+          type: integer
+        suspended:
+          type: integer
+        staff:
+          type: integer
+        dau:
+          type: integer
+        wau:
+          type: integer
+        mau:
+          type: integer
+    AdminOverviewProjects:
+      type: object
+      required: [total, active, planned, queued, archived, failedSources, failedLessons, failedPlans]
+      properties:
+        total:
+          type: integer
+        active:
+          type: integer
+        planned:
+          type: integer
+        queued:
+          type: integer
+        archived:
+          type: integer
+        failedSources:
+          type: integer
+        failedLessons:
+          type: integer
+        failedPlans:
+          type: integer
+    AdminOverviewGroups:
+      type: object
+      required: [total, public, pendingJoinRequests]
+      properties:
+        total:
+          type: integer
+        public:
+          type: integer
+        pendingJoinRequests:
+          type: integer
+    AdminAiTierUsage:
+      type: object
+      required: [requests, tokensIn, tokensOut]
+      properties:
+        requests:
+          type: integer
+        tokensIn:
+          type: integer
+        tokensOut:
+          type: integer
+    AdminOverviewAiToday:
+      type: object
+      description: AI usage of the current UTC day per tier
+      required: [strong, medium, weak]
+      properties:
+        strong:
+          $ref: '#/components/schemas/AdminAiTierUsage'
+        medium:
+          $ref: '#/components/schemas/AdminAiTierUsage'
+        weak:
+          $ref: '#/components/schemas/AdminAiTierUsage'
+    AdminOverviewJobs:
+      type: object
+      required: [available, running, retryable, discarded, openAgentJobs]
+      properties:
+        available:
+          type: integer
+        running:
+          type: integer
+        retryable:
+          type: integer
+        discarded:
+          type: integer
+        openAgentJobs:
+          type: integer
+    AdminOverviewStorage:
+      type: object
+      required: [mediaBytes, uploadsBytes]
+      properties:
+        mediaBytes:
+          type: integer
+          format: int64
+        uploadsBytes:
+          type: integer
+          format: int64
+    AdminOverview:
+      type: object
+      required: [users, projects, groups, aiToday, jobs, storage]
+      properties:
+        users:
+          $ref: '#/components/schemas/AdminOverviewUsers'
+        projects:
+          $ref: '#/components/schemas/AdminOverviewProjects'
+        groups:
+          $ref: '#/components/schemas/AdminOverviewGroups'
+        aiToday:
+          $ref: '#/components/schemas/AdminOverviewAiToday'
+        jobs:
+          $ref: '#/components/schemas/AdminOverviewJobs'
+        storage:
+          $ref: '#/components/schemas/AdminOverviewStorage'
+    AdminTimeseriesMetric:
+      type: string
+      enum: [signups, active_users, ai_requests, ai_tokens, projects_created]
+      x-enum-varnames: [AdminTimeseriesMetricSignups, AdminTimeseriesMetricActiveUsers, AdminTimeseriesMetricAiRequests, AdminTimeseriesMetricAiTokens, AdminTimeseriesMetricProjectsCreated]
+    AdminDays:
+      type: integer
+      enum: [7, 30, 90]
+    AdminTimeseriesPoint:
+      type: object
+      required: [date, value]
+      properties:
+        date:
+          type: string
+          format: date
+        value:
+          type: integer
+    AdminTimeseries:
+      type: object
+      required: [metric, days, points]
+      properties:
+        metric:
+          $ref: '#/components/schemas/AdminTimeseriesMetric'
+        days:
+          $ref: '#/components/schemas/AdminDays'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminTimeseriesPoint'
+    AdminUserSummary:
+      type: object
+      required: [id, email, name, role, createdAt, projectCount, activeSessions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        handle:
+          type: string
+        avatarKey:
+          type: string
+        role:
+          $ref: '#/components/schemas/AdminRole'
+        suspendedAt:
+          type: string
+          format: date-time
+        suspendedReason:
+          type: string
+        onboardedAt:
+          type: string
+          format: date-time
+        lastLoginAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        projectCount:
+          type: integer
+        activeSessions:
+          type: integer
+    AdminUserPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUserSummary'
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+    AdminAiSetting:
+      type: object
+      required: [tier, provider, model, keyHint, updatedAt]
+      properties:
+        tier:
+          $ref: '#/components/schemas/AiTier'
+        provider:
+          type: string
+        model:
+          type: string
+        baseUrl:
+          type: string
+        keyHint:
+          type: string
+          description: 'Last characters of the key only; never the key'
+        updatedAt:
+          type: string
+          format: date-time
+    AdminUserDetail:
+      type: object
+      required: [id, email, name, role, createdAt, projectCount, activeSessions, profileShared, groupCount, cardCount, mcpTokenCount, aiRequests30d, aiTokens30d, aiSettings]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        handle:
+          type: string
+        avatarKey:
+          type: string
+        role:
+          $ref: '#/components/schemas/AdminRole'
+        suspendedAt:
+          type: string
+          format: date-time
+        suspendedReason:
+          type: string
+        onboardedAt:
+          type: string
+          format: date-time
+        lastLoginAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        projectCount:
+          type: integer
+        activeSessions:
+          type: integer
+        bio:
+          type: string
+        profileShared:
+          type: boolean
+        suspendedBy:
+          type: string
+          format: uuid
+        groupCount:
+          type: integer
+        cardCount:
+          type: integer
+        mcpTokenCount:
+          type: integer
+        aiRequests30d:
+          type: integer
+        aiTokens30d:
+          type: integer
+        aiSettings:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAiSetting'
+    AdminUserPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        handle:
+          type: string
+          nullable: true
+          pattern: '^[a-z0-9_]{3,30}$'
+          description: null clears the handle
+        bio:
+          type: string
+          nullable: true
+          maxLength: 160
+          description: null clears the bio
+        profileShared:
+          type: boolean
+    AdminRoleUpdate:
+      type: object
+      required: [role]
+      properties:
+        role:
+          $ref: '#/components/schemas/AdminRole'
+    AdminSuspendRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        revokeMcpTokens:
+          type: boolean
+        cancelJobs:
+          type: boolean
+    AdminSession:
+      type: object
+      required: [id, createdAt, expiresAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type: string
+          format: date-time
+        ip:
+          type: string
+        userAgent:
+          type: string
+    AdminSessionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminSession'
+    AdminUserProjectList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminProjectSummary'
+    AdminDeleteUserRequest:
+      type: object
+      required: [confirmEmail]
+      properties:
+        confirmEmail:
+          type: string
+          maxLength: 254
+          description: 'Must equal the user''s email'
+    AdminProjectSummary:
+      type: object
+      required: [id, userId, userName, userEmail, title, goal, status, sourceCount, failedSourceCount, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        userEmail:
+          type: string
+        title:
+          type: string
+        goal:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        sourceCount:
+          type: integer
+        failedSourceCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AdminProjectPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminProjectSummary'
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+    AdminSourceItem:
+      type: object
+      required: [id, projectId, projectTitle, userId, userEmail, kind, role, status, progress, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        projectTitle:
+          type: string
+        userId:
+          type: string
+          format: uuid
+        userEmail:
+          type: string
+        kind:
+          $ref: '#/components/schemas/SourceKind'
+        role:
+          $ref: '#/components/schemas/SourceRole'
+        title:
+          type: string
+        url:
+          type: string
+        status:
+          $ref: '#/components/schemas/SourceStatus'
+        progress:
+          type: string
+          nullable: true
+        error:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AdminSourcePage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminSourceItem'
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+    AdminProjectDetail:
+      type: object
+      required: [id, userId, userName, userEmail, title, goal, status, sourceCount, failedSourceCount, createdAt, updatedAt, dailyMinutes, studyDaysPerWeek, documentCount, taskCount, readyLessonCount, failedLessonCount, sources]
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        userEmail:
+          type: string
+        title:
+          type: string
+        goal:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        sourceCount:
+          type: integer
+        failedSourceCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        dailyMinutes:
+          type: integer
+          nullable: true
+          description: 'Project override; null = learner profile default'
+        studyDaysPerWeek:
+          type: integer
+          nullable: true
+          description: 'Project override; null = default'
+        targetDate:
+          type: string
+          format: date
+        assessmentStatus:
+          type: string
+        planStatus:
+          type: string
+        documentCount:
+          type: integer
+        taskCount:
+          type: integer
+        readyLessonCount:
+          type: integer
+        failedLessonCount:
+          type: integer
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminSourceItem'
+    AdminGroupSummary:
+      type: object
+      required: [id, name, code, category, access, visibility, memberCount, projectCount, pendingJoinRequests, avgRating, ratingCount, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type: string
+        category:
+          $ref: '#/components/schemas/GroupCategory'
+        access:
+          $ref: '#/components/schemas/GroupAccess'
+        visibility:
+          $ref: '#/components/schemas/TeamVisibility'
+        memberCount:
+          type: integer
+        projectCount:
+          type: integer
+        pendingJoinRequests:
+          type: integer
+        avgRating:
+          type: number
+          format: double
+        ratingCount:
+          type: integer
+        ownerName:
+          type: string
+        ownerEmail:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    AdminGroupPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminGroupSummary'
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+    AdminGroupMember:
+      type: object
+      required: [userId, name, email, role, joinedAt]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/TeamRole'
+        joinedAt:
+          type: string
+          format: date-time
+    AdminGroupProject:
+      type: object
+      required: [id, title, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    AdminGroupDetail:
+      type: object
+      required: [id, name, code, category, access, visibility, memberCount, projectCount, pendingJoinRequests, avgRating, ratingCount, createdAt, members, projects]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type: string
+        category:
+          $ref: '#/components/schemas/GroupCategory'
+        access:
+          $ref: '#/components/schemas/GroupAccess'
+        visibility:
+          $ref: '#/components/schemas/TeamVisibility'
+        memberCount:
+          type: integer
+        projectCount:
+          type: integer
+        pendingJoinRequests:
+          type: integer
+        avgRating:
+          type: number
+          format: double
+        ratingCount:
+          type: integer
+        ownerName:
+          type: string
+        ownerEmail:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        description:
+          type: string
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminGroupMember'
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminGroupProject'
+    AdminGroupPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          nullable: true
+          maxLength: 600
+          description: null clears it
+        category:
+          $ref: '#/components/schemas/GroupCategory'
+        access:
+          $ref: '#/components/schemas/GroupAccess'
+    AdminGroupCode:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+    AdminGroupOwnerUpdate:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: string
+          format: uuid
+    AdminGroupReview:
+      type: object
+      required: [userId, userName, userEmail, stars, createdAt, updatedAt]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        userEmail:
+          type: string
+        stars:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AdminGroupReviewList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminGroupReview'
+    AdminCommentItem:
+      type: object
+      required: [id, authorId, authorName, authorEmail, projectId, projectTitle, stepTitle, kind, visibility, body, resolved, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        authorId:
+          type: string
+          format: uuid
+        authorName:
+          type: string
+        authorEmail:
+          type: string
+        teamId:
+          type: string
+          format: uuid
+        teamName:
+          type: string
+        projectId:
+          type: string
+          format: uuid
+        projectTitle:
+          type: string
+        stepTitle:
+          type: string
+        kind:
+          type: string
+          enum: [comment, question]
+          x-enum-varnames: [AdminCommentItemKindComment, AdminCommentItemKindQuestion]
+        visibility:
+          type: string
+          enum: [everyone, managers]
+          x-enum-varnames: [AdminCommentItemVisibilityEveryone, AdminCommentItemVisibilityManagers]
+        body:
+          type: string
+        resolved:
+          type: boolean
+        deletedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    AdminCommentPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminCommentItem'
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+    AdminAiTierConfig:
+      type: object
+      required: [tier, configured, dailyLimit]
+      properties:
+        tier:
+          $ref: '#/components/schemas/AiTier'
+        configured:
+          type: boolean
+        provider:
+          type: string
+        model:
+          type: string
+        baseUrlHost:
+          type: string
+          description: 'Host only; never the full URL or key'
+        dailyLimit:
+          type: integer
+    AdminAiConfig:
+      type: object
+      required: [allowPrivateBaseUrl, tiers]
+      properties:
+        allowPrivateBaseUrl:
+          type: boolean
+        tiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAiTierConfig'
+    AdminAiUsageDay:
+      type: object
+      required: [date, strongRequests, mediumRequests, weakRequests, totalTokensIn, totalTokensOut]
+      properties:
+        date:
+          type: string
+          format: date
+        strongRequests:
+          type: integer
+        mediumRequests:
+          type: integer
+        weakRequests:
+          type: integer
+        totalTokensIn:
+          type: integer
+        totalTokensOut:
+          type: integer
+    AdminAiTopUser:
+      type: object
+      required: [userId, userName, userEmail, requests, tokensIn, tokensOut]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        userEmail:
+          type: string
+        requests:
+          type: integer
+        tokensIn:
+          type: integer
+        tokensOut:
+          type: integer
+    AdminAiUsage:
+      type: object
+      required: [days, daily, topUsers]
+      properties:
+        days:
+          $ref: '#/components/schemas/AdminDays'
+        daily:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAiUsageDay'
+        topUsers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAiTopUser'
+    AdminMcpToken:
+      type: object
+      required: [id, userId, userName, userEmail, name, prefix, scopes, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        userEmail:
+          type: string
+        name:
+          type: string
+        prefix:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+    AdminMcpTokenPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminMcpToken'
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+    AdminMcpScope:
+      type: string
+      enum: [read, moderate, ops, write]
+      description: 'Admin panel MCP token scope: read (lists), moderate (content, groups, users), ops (jobs, sources, queues), write (announcements)'
+      x-enum-varnames: [AdminMcpScopeRead, AdminMcpScopeModerate, AdminMcpScopeOps, AdminMcpScopeWrite]
+    AdminPanelMcpToken:
+      type: object
+      required: [id, userId, userName, userEmail, name, prefix, scopes, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        userEmail:
+          type: string
+        name:
+          type: string
+        prefix:
+          type: string
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminMcpScope'
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+    AdminPanelMcpTokenList:
+      type: object
+      required: [mcpUrl, items]
+      properties:
+        mcpUrl:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminPanelMcpToken'
+    AdminPanelMcpTokenCreate:
+      type: object
+      required: [name, scopes]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        scopes:
+          type: array
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/AdminMcpScope'
+    AdminPanelMcpTokenCreated:
+      type: object
+      required: [secret, mcpUrl, token]
+      properties:
+        secret:
+          type: string
+          description: The raw token (hca_...); returned only once
+        mcpUrl:
+          type: string
+        token:
+          $ref: '#/components/schemas/AdminPanelMcpToken'
+    AdminAgentJobStatus:
+      type: string
+      enum: [pending, claimed, done, expired]
+      x-enum-varnames: [AdminAgentJobStatusPending, AdminAgentJobStatusClaimed, AdminAgentJobStatusDone, AdminAgentJobStatusExpired]
+    AdminAgentJob:
+      type: object
+      required: [id, userId, userEmail, tier, kind, title, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        userEmail:
+          type: string
+        projectId:
+          type: string
+          format: uuid
+        tier:
+          $ref: '#/components/schemas/AiTier'
+        kind:
+          type: string
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/AdminAgentJobStatus'
+        createdAt:
+          type: string
+          format: date-time
+        claimedAt:
+          type: string
+          format: date-time
+    AdminAgentJobPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAgentJob'
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+    AdminJobState:
+      type: string
+      enum: [available, cancelled, completed, discarded, pending, retryable, running, scheduled]
+      x-enum-varnames: [AdminJobStateAvailable, AdminJobStateCancelled, AdminJobStateCompleted, AdminJobStateDiscarded, AdminJobStatePending, AdminJobStateRetryable, AdminJobStateRunning, AdminJobStateScheduled]
+    AdminQueueStats:
+      type: object
+      required: [queue, available, running, retryable, scheduled, completed, discarded, cancelled]
+      properties:
+        queue:
+          type: string
+        available:
+          type: integer
+        running:
+          type: integer
+        retryable:
+          type: integer
+        scheduled:
+          type: integer
+        completed:
+          type: integer
+        discarded:
+          type: integer
+        cancelled:
+          type: integer
+    AdminJobStats:
+      type: object
+      required: [queues]
+      properties:
+        queues:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminQueueStats'
+    AdminJob:
+      type: object
+      required: [id, kind, queue, state, attempt, maxAttempts, createdAt, scheduledAt, argsSummary]
+      properties:
+        id:
+          type: string
+          description: 'River job id (int64) as a string'
+        kind:
+          type: string
+        queue:
+          type: string
+        state:
+          $ref: '#/components/schemas/AdminJobState'
+        attempt:
+          type: integer
+        maxAttempts:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        scheduledAt:
+          type: string
+          format: date-time
+        attemptedAt:
+          type: string
+          format: date-time
+        finalizedAt:
+          type: string
+          format: date-time
+        lastError:
+          type: string
+        argsSummary:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'Safe identifiers from the job args (ids, kinds); never prompts or content'
+    AdminJobList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminJob'
+        nextCursor:
+          type: string
+    AdminQueue:
+      type: object
+      required: [name, updatedAt, createdAt]
+      properties:
+        name:
+          type: string
+        pausedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    AdminQueueList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminQueue'
+    AdminAnnouncementAudience:
+      type: string
+      enum: [all, role, group]
+      x-enum-varnames: [AdminAnnouncementAudienceAll, AdminAnnouncementAudienceRole, AdminAnnouncementAudienceGroup]
+    AdminAnnouncementItem:
+      type: object
+      required: [id, title, body, audience, recipientCount, createdByLabel, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        body:
+          type: string
+        link:
+          type: string
+        audience:
+          $ref: '#/components/schemas/AdminAnnouncementAudience'
+        targetRole:
+          $ref: '#/components/schemas/AdminRole'
+        targetTeamId:
+          type: string
+          format: uuid
+        recipientCount:
+          type: integer
+        createdByLabel:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    AdminAnnouncementPage:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAnnouncementItem'
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+    AdminAnnouncementCreate:
+      type: object
+      required: [title, body, audience]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          minLength: 1
+          maxLength: 500
+        link:
+          type: string
+          maxLength: 300
+          description: 'In-app path, e.g. /projects'
+        audience:
+          $ref: '#/components/schemas/AdminAnnouncementAudience'
+        targetRole:
+          type: string
+          enum: [user, moderator, admin, super_admin]
+          description: 'Required when audience is ''role'''
+          x-enum-varnames: [AdminAnnouncementCreateTargetRoleUser, AdminAnnouncementCreateTargetRoleModerator, AdminAnnouncementCreateTargetRoleAdmin, AdminAnnouncementCreateTargetRoleSuperAdmin]
+        targetTeamId:
+          type: string
+          format: uuid
+          description: 'Required when audience is ''group'''
+    AdminAuditLogItem:
+      type: object
+      required: [id, actorLabel, action, targetType, details, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        actorId:
+          type: string
+          format: uuid
+        actorLabel:
+          type: string
+        action:
+          type: string
+        targetType:
+          type: string
+        targetId:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+        ip:
+          type: string
+        userAgent:
+          type: string
+        requestId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    AdminAuditLogList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAuditLogItem'
+        nextCursor:
+          type: string
+    AdminSystemDatabase:
+      type: object
+      required: [ok, latencyMs, sizeBytes, migrationVersion]
+      properties:
+        ok:
+          type: boolean
+        latencyMs:
+          type: number
+          format: double
+        sizeBytes:
+          type: integer
+          format: int64
+        migrationVersion:
+          type: integer
+          format: int64
+    AdminSystemWorkerQueue:
+      type: object
+      required: [name, paused, updatedAt]
+      properties:
+        name:
+          type: string
+        paused:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+    AdminSystemWorker:
+      type: object
+      required: [healthy, queues]
+      properties:
+        healthy:
+          type: boolean
+        queues:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminSystemWorkerQueue'
+    AdminSystemTts:
+      type: object
+      required: [configured, ok]
+      properties:
+        configured:
+          type: boolean
+        ok:
+          type: boolean
+        error:
+          type: string
+    AdminSystemStorage:
+      type: object
+      required: [uploadDir, usedBytes, freeBytes]
+      properties:
+        uploadDir:
+          type: string
+        usedBytes:
+          type: integer
+          format: int64
+        freeBytes:
+          type: integer
+          format: int64
+    AdminSystemRealtime:
+      type: object
+      required: [wsConnections]
+      properties:
+        wsConnections:
+          type: integer
+    AdminSystemSettings:
+      type: object
+      required: [registrationMode, inviteCodeSet, cookieSecure, sessionTtlSeconds, publicBaseUrl, ingestMaxPages, ingestWorkers, learnerJobTimeoutMinutes]
+      properties:
+        registrationMode:
+          type: string
+          enum: [open, invite]
+          x-enum-varnames: [AdminSystemSettingsRegistrationModeOpen, AdminSystemSettingsRegistrationModeInvite]
+        inviteCodeSet:
+          type: boolean
+          description: 'Whether REGISTRATION_INVITE_CODE is set; never its value'
+        cookieSecure:
+          type: boolean
+        sessionTtlSeconds:
+          type: integer
+          format: int64
+        publicBaseUrl:
+          type: string
+        ingestMaxPages:
+          type: integer
+        ingestWorkers:
+          type: integer
+        learnerJobTimeoutMinutes:
+          type: integer
+    AdminSystemHealth:
+      type: object
+      required: [database, worker, tts, storage, realtime, settings]
+      properties:
+        database:
+          $ref: '#/components/schemas/AdminSystemDatabase'
+        worker:
+          $ref: '#/components/schemas/AdminSystemWorker'
+        tts:
+          $ref: '#/components/schemas/AdminSystemTts'
+        storage:
+          $ref: '#/components/schemas/AdminSystemStorage'
+        realtime:
+          $ref: '#/components/schemas/AdminSystemRealtime'
+        settings:
+          $ref: '#/components/schemas/AdminSystemSettings'
+    # ------------------------------------------------------------ end admin panel
     Error:
       type: object
       required: [code, message]
@@ -4553,6 +7358,11 @@ components:
         message:
           type: string
           description: Human-readable message (Persian)
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+          description: Per-field validation messages (Persian), keyed by field name
 
     Health:
       type: object
@@ -4589,6 +7399,12 @@ components:
           format: date-time
           nullable: true
           description: Set when the learner profile is first saved; null means onboarding is pending
+        role:
+          type: string
+          enum: [user, moderator, admin, super_admin]
+          x-enum-varnames: [UserRoleUser, UserRoleModerator, UserRoleAdmin, UserRoleSuperAdmin]
+          default: user
+          description: Platform role; anything but `user` may open the admin panel
 
     RegisterRequest:
       type: object

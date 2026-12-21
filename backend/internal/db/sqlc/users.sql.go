@@ -13,10 +13,41 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const bootstrapSuperAdmin = `-- name: BootstrapSuperAdmin :one
+UPDATE users SET role = 'super_admin'
+WHERE id = $1 AND suspended_at IS NULL
+RETURNING id, email, role
+`
+
+type BootstrapSuperAdminRow struct {
+	ID    uuid.UUID
+	Email string
+	Role  string
+}
+
+// Promotes an existing, not suspended account. No row when the id is unknown or suspended.
+func (q *Queries) BootstrapSuperAdmin(ctx context.Context, id uuid.UUID) (BootstrapSuperAdminRow, error) {
+	row := q.db.QueryRow(ctx, bootstrapSuperAdmin, id)
+	var i BootstrapSuperAdminRow
+	err := row.Scan(&i.ID, &i.Email, &i.Role)
+	return i, err
+}
+
+const countActiveSuperAdmins = `-- name: CountActiveSuperAdmins :one
+SELECT count(*) FROM users WHERE role = 'super_admin' AND suspended_at IS NULL
+`
+
+func (q *Queries) CountActiveSuperAdmins(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countActiveSuperAdmins)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (email, name, password_hash)
 VALUES ($1, $2, $3)
-RETURNING id, email, name, created_at, onboarded_at
+RETURNING id, email, name, created_at, onboarded_at, role
 `
 
 type CreateUserParams struct {
@@ -31,6 +62,7 @@ type CreateUserRow struct {
 	Name        string
 	CreatedAt   time.Time
 	OnboardedAt *time.Time
+	Role        string
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error) {
@@ -42,24 +74,63 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateU
 		&i.Name,
 		&i.CreatedAt,
 		&i.OnboardedAt,
+		&i.Role,
+	)
+	return i, err
+}
+
+const getUserAccountByEmail = `-- name: GetUserAccountByEmail :one
+SELECT id, email, name, role, suspended_at, suspended_reason, last_login_at, created_at
+FROM users
+WHERE email = $1
+`
+
+type GetUserAccountByEmailRow struct {
+	ID              uuid.UUID
+	Email           string
+	Name            string
+	Role            string
+	SuspendedAt     *time.Time
+	SuspendedReason pgtype.Text
+	LastLoginAt     *time.Time
+	CreatedAt       time.Time
+}
+
+// Account state for operator tools; never the password hash.
+func (q *Queries) GetUserAccountByEmail(ctx context.Context, email string) (GetUserAccountByEmailRow, error) {
+	row := q.db.QueryRow(ctx, getUserAccountByEmail, email)
+	var i GetUserAccountByEmailRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.Role,
+		&i.SuspendedAt,
+		&i.SuspendedReason,
+		&i.LastLoginAt,
+		&i.CreatedAt,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, name, password_hash, created_at, onboarded_at, avatar_key
+SELECT id, email, name, password_hash, created_at, onboarded_at, avatar_key,
+       role, suspended_at, suspended_reason
 FROM users
 WHERE email = $1
 `
 
 type GetUserByEmailRow struct {
-	ID           uuid.UUID
-	Email        string
-	Name         string
-	PasswordHash string
-	CreatedAt    time.Time
-	OnboardedAt  *time.Time
-	AvatarKey    pgtype.Text
+	ID              uuid.UUID
+	Email           string
+	Name            string
+	PasswordHash    string
+	CreatedAt       time.Time
+	OnboardedAt     *time.Time
+	AvatarKey       pgtype.Text
+	Role            string
+	SuspendedAt     *time.Time
+	SuspendedReason pgtype.Text
 }
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error) {
@@ -73,6 +144,9 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 		&i.CreatedAt,
 		&i.OnboardedAt,
 		&i.AvatarKey,
+		&i.Role,
+		&i.SuspendedAt,
+		&i.SuspendedReason,
 	)
 	return i, err
 }
@@ -102,4 +176,115 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow
 		&i.OnboardedAt,
 	)
 	return i, err
+}
+
+const listStaffUsers = `-- name: ListStaffUsers :many
+SELECT id, email, name, role, suspended_at, last_login_at, created_at
+FROM users
+WHERE role <> 'user'
+ORDER BY CASE role WHEN 'super_admin' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, email
+`
+
+type ListStaffUsersRow struct {
+	ID          uuid.UUID
+	Email       string
+	Name        string
+	Role        string
+	SuspendedAt *time.Time
+	LastLoginAt *time.Time
+	CreatedAt   time.Time
+}
+
+func (q *Queries) ListStaffUsers(ctx context.Context) ([]ListStaffUsersRow, error) {
+	rows, err := q.db.Query(ctx, listStaffUsers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListStaffUsersRow{}
+	for rows.Next() {
+		var i ListStaffUsersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Name,
+			&i.Role,
+			&i.SuspendedAt,
+			&i.LastLoginAt,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setUserRoleByEmail = `-- name: SetUserRoleByEmail :one
+WITH target AS (
+    SELECT id, role FROM users WHERE users.email = $2::citext FOR UPDATE
+)
+UPDATE users u SET role = $1
+FROM target
+WHERE u.id = target.id
+RETURNING u.id, u.email, target.role::text AS previous_role, u.role
+`
+
+type SetUserRoleByEmailParams struct {
+	Role  string
+	Email string
+}
+
+type SetUserRoleByEmailRow struct {
+	ID           uuid.UUID
+	Email        string
+	PreviousRole string
+	Role         string
+}
+
+func (q *Queries) SetUserRoleByEmail(ctx context.Context, arg SetUserRoleByEmailParams) (SetUserRoleByEmailRow, error) {
+	row := q.db.QueryRow(ctx, setUserRoleByEmail, arg.Role, arg.Email)
+	var i SetUserRoleByEmailRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PreviousRole,
+		&i.Role,
+	)
+	return i, err
+}
+
+const unsuspendUserByEmail = `-- name: UnsuspendUserByEmail :one
+WITH target AS (
+    SELECT id, suspended_reason FROM users WHERE users.email = $1::citext AND users.suspended_at IS NOT NULL FOR UPDATE
+)
+UPDATE users u SET suspended_at = NULL, suspended_reason = NULL, suspended_by = NULL
+FROM target
+WHERE u.id = target.id
+RETURNING u.id, u.email, target.suspended_reason::text AS previous_reason
+`
+
+type UnsuspendUserByEmailRow struct {
+	ID             uuid.UUID
+	Email          string
+	PreviousReason string
+}
+
+func (q *Queries) UnsuspendUserByEmail(ctx context.Context, email string) (UnsuspendUserByEmailRow, error) {
+	row := q.db.QueryRow(ctx, unsuspendUserByEmail, email)
+	var i UnsuspendUserByEmailRow
+	err := row.Scan(&i.ID, &i.Email, &i.PreviousReason)
+	return i, err
+}
+
+const updateUserLastLogin = `-- name: UpdateUserLastLogin :exec
+UPDATE users SET last_login_at = now() WHERE id = $1
+`
+
+func (q *Queries) UpdateUserLastLogin(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, updateUserLastLogin, id)
+	return err
 }

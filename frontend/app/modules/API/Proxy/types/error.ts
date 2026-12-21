@@ -8,10 +8,13 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import type { ErrorFields } from './errorFields';
 
 export interface Error {
   /** Stable machine-readable code, e.g. `email_taken` */
   code: string;
   /** Human-readable message (Persian) */
   message: string;
+  /** Per-field validation messages (Persian), keyed by field name */
+  fields?: ErrorFields;
 }
