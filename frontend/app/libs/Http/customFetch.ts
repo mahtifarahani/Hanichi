@@ -4,6 +4,7 @@ import type {Error as ApiErrorBody} from '@API/Proxy/types';
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  readonly fields?: Record<string, string>;
 
   constructor(status: number, body?: Partial<ApiErrorBody>) {
     const code = body?.code ?? 'unknown';
@@ -15,6 +16,7 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
+    this.fields = body?.fields;
   }
 }
 

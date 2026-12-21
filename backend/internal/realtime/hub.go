@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -41,9 +42,11 @@ func NewHub(log *slog.Logger) *Hub {
 // client is one open socket. Frames go through a bounded channel; a client that cannot keep up is closed.
 type client struct {
 	userID uuid.UUID
-	send   chan []byte
-	once   sync.Once
-	closed chan struct{}
+	// sessionID is the login session that opened the socket (uuid.Nil when unknown).
+	sessionID uuid.UUID
+	send      chan []byte
+	once      sync.Once
+	closed    chan struct{}
 }
 
 func newClient(userID uuid.UUID) *client {
@@ -94,11 +97,38 @@ func (h *Hub) WaitListening(ctx context.Context) error {
 	}
 }
 
-// ConnectionCount reports the open sockets of a user on this process.
-func (h *Hub) ConnectionCount(userID uuid.UUID) int {
+// UserConnectionCount reports the open sockets of a user on this process.
+func (h *Hub) UserConnectionCount(userID uuid.UUID) int {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 	return len(h.conns[userID])
+}
+
+// ConnectionCount reports every open socket on this process.
+func (h *Hub) ConnectionCount() int {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	n := 0
+	for _, set := range h.conns {
+		n += len(set)
+	}
+	return n
+}
+
+// Disconnect closes every socket of the user on this process. To reach every API server
+// process, publish a session_revoked event with PublishSessionRevoked instead.
+func (h *Hub) Disconnect(userID uuid.UUID) {
+	h.DisconnectSessions(userID, nil)
+}
+
+// DisconnectSessions closes the user's sockets opened by the given login sessions on this
+// process; an empty list closes all of them.
+func (h *Hub) DisconnectSessions(userID uuid.UUID, sessionIDs []uuid.UUID) {
+	for _, c := range h.clientsOf(userID) {
+		if len(sessionIDs) == 0 || slices.Contains(sessionIDs, c.sessionID) {
+			c.close()
+		}
+	}
 }
 
 func (h *Hub) clientsOf(userID uuid.UUID) []*client {
@@ -191,6 +221,12 @@ func (h *Hub) handleNotification(ctx context.Context, payload string) {
 	var env envelope
 	if err := json.Unmarshal([]byte(payload), &env); err != nil {
 		h.log.Warn("realtime: bad payload", "err", err)
+		return
+	}
+	if env.Event.Type == TypeSessionRevoked {
+		for _, userID := range env.UserIDs {
+			h.DisconnectSessions(userID, env.SessionIDs)
+		}
 		return
 	}
 	if env.LoadMessage != nil {

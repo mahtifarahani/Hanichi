@@ -95,6 +95,17 @@ Turn any step into a two-voice Persian conversation — a host and a guest with 
 ### 🪪 Public profile
 Original avatars, a bio, a public handle (`/u/handle`), and control over whether your badges, streak, heatmap and projects are visible.
 
+### 🛡️ Admin panel & Admin MCP
+- Built in [`admin/`](admin/) with `@bonyad/ui` and `@bonyad/ravand` (v0.7.0), served at `/admin/` behind role-based access control (`moderator`, `admin`, `super_admin`), CSRF origin checks, login throttling, and an append-only audit log.
+- Includes KPI & timeseries dashboards, user/session/suspension management, project & source retry queue, group & comment moderation, AI usage & River background job controls, announcements, system health, and a dedicated **Admin MCP server** at `/mcp/admin` using separate `hca_` tokens.
+- Promote your first super admin safely via CLI (never hardcoded in git):
+  ```sh
+  # Docker Compose
+  docker compose -f deploy/docker-compose.yml exec backend /app/admin promote --email you@example.com --role super_admin
+  # Local dev
+  set -a; source .env; set +a; cd backend && go run ./cmd/admin promote --email you@example.com --role super_admin
+  ```
+
 ### 🎨 Designed for Persian
 True right-to-left with correct handling of mixed Persian/English text, a choice of Persian fonts, light and dark themes, quick interruptible animations (respecting "reduce motion"), and a mobile layout with a bottom tab bar.
 

@@ -23,6 +23,7 @@ jobs:
       backend_gen_sql: ${{ steps.detect.outputs.backend_gen_sql }}
       frontend: ${{ steps.detect.outputs.frontend }}
       frontend_gen: ${{ steps.detect.outputs.frontend_gen }}
+      admin: ${{ steps.detect.outputs.admin }}
       deploy: ${{ steps.detect.outputs.deploy }}
     steps:
       - uses: actions/checkout@v4
@@ -83,7 +84,8 @@ jobs:
           emit backend_gen_sql '^(backend/sqlc\.yaml$|backend/internal/db/(migrations|queries|sqlc)/|Makefile$)'
           emit frontend '^(frontend/|api/|\.github/workflows/ci\.yml$)'
           emit frontend_gen '^(api/|frontend/orval\.config\.ts$|frontend/app/modules/API/Proxy/)'
-          emit deploy '^(backend/|frontend/|api/|deploy/)'
+          emit admin '^(admin/|api/|\.github/workflows/ci\.yml$)'
+          emit deploy '^(backend/|frontend/|admin/|api/|deploy/)'
 
   secrets:
     runs-on: ubuntu-latest
@@ -143,3 +145,22 @@ jobs:
         working-directory: frontend
       - run: pnpm check && pnpm exec vite build
         working-directory: frontend
+
+  admin:
+    needs: changes
+    if: needs.changes.outputs.admin == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: admin/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: admin/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile --prefer-offline
+        working-directory: admin
+      - run: pnpm exec vite build && pnpm check && pnpm exec oxfmt --check src
+        working-directory: admin

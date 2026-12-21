@@ -24,7 +24,11 @@ FROM mcp_tokens WHERE user_id = $1 ORDER BY created_at DESC, id;
 DELETE FROM mcp_tokens WHERE id = $1 AND user_id = $2;
 
 -- name: FindMCPToken :one
-SELECT id, user_id, scopes FROM mcp_tokens WHERE secret_hash = $1;
+-- Tokens of suspended accounts stop working immediately.
+SELECT t.id, t.user_id, t.scopes
+FROM mcp_tokens t
+JOIN users u ON u.id = t.user_id
+WHERE t.secret_hash = $1 AND u.suspended_at IS NULL;
 
 -- name: TouchMCPToken :execrows
 UPDATE mcp_tokens

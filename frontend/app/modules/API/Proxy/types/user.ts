@@ -8,6 +8,7 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import type { UserRole } from './userRole';
 
 export interface User {
   id: string;
@@ -24,4 +25,6 @@ export interface User {
      * @nullable
      */
   onboardedAt: string | null;
+  /** Platform role; anything but `user` may open the admin panel */
+  role?: UserRole;
 }

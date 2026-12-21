@@ -6,7 +6,7 @@ SQLC_IMAGE := sqlc/sqlc:1.31.1
 DEV_COMPOSE := docker compose -f deploy/docker-compose.dev.yml
 PROD_COMPOSE := docker compose -f deploy/docker-compose.yml --env-file .env
 
-.PHONY: help setup gen gen-go gen-sql gen-web db-up db-down dev dev-backend dev-worker dev-frontend fonts check test up down logs
+.PHONY: help setup gen gen-go gen-sql gen-web db-up db-down dev dev-backend dev-worker dev-frontend dev-admin fonts check test up down logs
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[1m%-14s\033[0m %s\n", $$1, $$2}'
@@ -14,6 +14,7 @@ help: ## Show this help
 setup: ## Install deps and git hooks (gitleaks pre-commit)
 	git config core.hooksPath .githooks
 	cd frontend && pnpm install
+	cd admin && pnpm install
 	cd backend && go mod download
 	@test -f .env || (cp .env.example .env && echo "created .env from .env.example")
 
@@ -34,8 +35,8 @@ db-up: ## Start the dev Postgres
 db-down: ## Stop the dev Postgres
 	$(DEV_COMPOSE) down
 
-dev: db-up ## Run backend + worker + frontend locally (http://localhost:5173)
-	$(MAKE) -j3 dev-backend dev-worker dev-frontend
+dev: db-up ## Run backend + worker + frontend + admin locally (http://localhost:5173 & :5174/admin/)
+	$(MAKE) -j4 dev-backend dev-worker dev-frontend dev-admin
 
 dev-backend:
 	set -a; source .env; set +a; cd backend && go run ./cmd/server
@@ -46,6 +47,9 @@ dev-worker:
 
 dev-frontend:
 	cd frontend && pnpm dev
+
+dev-admin:
+	cd admin && pnpm dev
 
 fonts: ## Copy licensed Pelak fonts for local dev (PELAK_FONT_DIR in .env)
 	@set -a; source .env; set +a; \
@@ -62,6 +66,7 @@ test: ## Run backend tests
 check: ## Lint, typecheck, test, and verify generated code is up to date
 	cd backend && go vet ./... && go test ./...
 	cd frontend && pnpm check
+	cd admin && pnpm check
 	$(MAKE) gen
 	git diff --exit-code -- backend/internal/api backend/internal/db/sqlc frontend/app/modules/API/Proxy \
 		|| (echo "generated code is stale: run make gen and commit" && exit 1)

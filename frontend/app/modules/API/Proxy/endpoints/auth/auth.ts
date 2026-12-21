@@ -31,6 +31,7 @@ import type {
   BadRequestResponse,
   Error,
   LoginRequest,
+  RateLimitedResponse,
   RegisterRequest,
   UnauthorizedResponse,
   User
@@ -194,10 +195,20 @@ export type loginResponse401 = {
   status: 401
 }
 
+export type loginResponse403 = {
+  data: Error
+  status: 403
+}
+
+export type loginResponse429 = {
+  data: RateLimitedResponse
+  status: 429
+}
+
 export type loginResponseSuccess = (loginResponse200) & {
   headers: Headers;
 };
-export type loginResponseError = (loginResponse400 | loginResponse401) & {
+export type loginResponseError = (loginResponse400 | loginResponse401 | loginResponse403 | loginResponse429) & {
   headers: Headers;
 };
 
@@ -231,7 +242,7 @@ export const login = async (loginRequest: LoginRequest, options?: Parameters<typ
 
 export const getLoginMutationKey = () => ['login'] as const;
 
-export const getLoginMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+export const getLoginMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | Error | RateLimitedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext> => {
 
@@ -260,11 +271,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type LoginMutationResult = NonNullable<Awaited<ReturnType<typeof login>>>
     export type LoginMutationBody = LoginRequest
-    export type LoginMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse>
+    export type LoginMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | Error | RateLimitedResponse>
     export type LoginMutationVariables = {data: LoginRequest}
 
     /** @summary Start a session with email and password */
-export const useLogin = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+export const useLogin = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | Error | RateLimitedResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof login>>,

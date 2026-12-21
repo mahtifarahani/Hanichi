@@ -30,6 +30,8 @@ const (
 	TypeNotification     EventType = "notification"
 	TypeUnread           EventType = "unread"
 	TypePong             EventType = "pong"
+	// TypeSessionRevoked is internal: it closes sockets on every API server and is never sent to a browser.
+	TypeSessionRevoked EventType = "session_revoked"
 )
 
 // Event is the JSON frame sent over the socket (schema RealtimeEvent in api/openapi.yaml).
@@ -55,6 +57,8 @@ type envelope struct {
 	Event   Event       `json:"event"`
 	// LoadMessage asks the receiver to load this chat message into Event.Message.
 	LoadMessage *uuid.UUID `json:"loadMessage,omitempty"`
+	// SessionIDs narrows a session_revoked event to sockets of these login sessions; empty = all.
+	SessionIDs []uuid.UUID `json:"sessionIds,omitempty"`
 }
 
 const (
@@ -77,8 +81,23 @@ func Publish(ctx context.Context, db Execer, userIDs []uuid.UUID, ev Event) erro
 	return nil
 }
 
+// PublishSessionRevoked closes the user's WebSocket connections on every API server process once
+// the calling transaction commits: those of the given login sessions, or all of them when none are
+// given. Call it after deleting sessions or suspending the account.
+func PublishSessionRevoked(ctx context.Context, db Execer, userID uuid.UUID, sessionIDs ...uuid.UUID) error {
+	const maxSessions = 100 // keeps the payload far below the NOTIFY limit
+	if len(sessionIDs) > maxSessions {
+		sessionIDs = nil
+	}
+	return sendEnvelope(ctx, db, envelope{UserIDs: []uuid.UUID{userID}, Event: Event{Type: TypeSessionRevoked}, SessionIDs: sessionIDs})
+}
+
 func publishChunk(ctx context.Context, db Execer, userIDs []uuid.UUID, ev Event) error {
-	env := envelope{UserIDs: userIDs, Event: ev}
+	return sendEnvelope(ctx, db, envelope{UserIDs: userIDs, Event: ev})
+}
+
+func sendEnvelope(ctx context.Context, db Execer, env envelope) error {
+	ev := env.Event
 	payload, err := json.Marshal(env)
 	if err != nil {
 		return err

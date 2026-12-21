@@ -5,6 +5,7 @@
 package sqlc
 
 import (
+	"net/netip"
 	"time"
 
 	"github.com/google/uuid"
@@ -17,6 +18,47 @@ type ActivityDay struct {
 	LocalDate     time.Time
 	ProjectID     pgtype.UUID
 	ActiveSeconds int32
+}
+
+type AdminAnnouncement struct {
+	ID             uuid.UUID
+	Title          string
+	Body           string
+	Link           pgtype.Text
+	Audience       string
+	TargetRole     pgtype.Text
+	TargetTeamID   pgtype.UUID
+	RecipientCount int32
+	CreatedBy      pgtype.UUID
+	CreatedByLabel string
+	CreatedAt      time.Time
+}
+
+type AdminAuditLog struct {
+	ID         uuid.UUID
+	ActorID    pgtype.UUID
+	ActorLabel string
+	Action     string
+	TargetType string
+	TargetID   pgtype.Text
+	Details    []byte
+	Ip         *netip.Addr
+	UserAgent  pgtype.Text
+	RequestID  pgtype.Text
+	CreatedAt  time.Time
+}
+
+type AdminMcpToken struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Name       string
+	Prefix     string
+	SecretHash []byte
+	Scopes     []string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+	RateMinute *time.Time
+	RateCount  int32
 }
 
 type AgentCompletion struct {
@@ -415,6 +457,13 @@ type LessonMedium struct {
 	CreatedAt   time.Time
 }
 
+type LoginAttempt struct {
+	Key          string
+	Attempts     int32
+	WindowStart  time.Time
+	BlockedUntil *time.Time
+}
+
 type McpToken struct {
 	ID         uuid.UUID
 	UserID     uuid.UUID
@@ -607,10 +656,14 @@ type Reflection struct {
 }
 
 type Session struct {
-	TokenHash []byte
-	UserID    uuid.UUID
-	ExpiresAt time.Time
-	CreatedAt time.Time
+	TokenHash  []byte
+	UserID     uuid.UUID
+	ExpiresAt  time.Time
+	CreatedAt  time.Time
+	ID         uuid.UUID
+	LastSeenAt *time.Time
+	Ip         *netip.Addr
+	UserAgent  pgtype.Text
 }
 
 type Source struct {
@@ -791,21 +844,26 @@ type TeamRating struct {
 }
 
 type User struct {
-	ID             uuid.UUID
-	Email          string
-	Name           string
-	PasswordHash   string
-	CreatedAt      time.Time
-	OnboardedAt    *time.Time
-	Handle         pgtype.Text
-	AvatarKey      pgtype.Text
-	Bio            string
-	ProfileShared  bool
-	ShowBadges     bool
-	ShowStreak     bool
-	ShowHeatmap    bool
-	ShowProjects   bool
-	FeaturedBadges []string
+	ID              uuid.UUID
+	Email           string
+	Name            string
+	PasswordHash    string
+	CreatedAt       time.Time
+	OnboardedAt     *time.Time
+	Handle          pgtype.Text
+	AvatarKey       pgtype.Text
+	Bio             string
+	ProfileShared   bool
+	ShowBadges      bool
+	ShowStreak      bool
+	ShowHeatmap     bool
+	ShowProjects    bool
+	FeaturedBadges  []string
+	Role            string
+	SuspendedAt     *time.Time
+	SuspendedReason pgtype.Text
+	SuspendedBy     pgtype.UUID
+	LastLoginAt     *time.Time
 }
 
 type UserAiPreference struct {

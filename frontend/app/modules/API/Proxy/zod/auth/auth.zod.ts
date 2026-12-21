@@ -33,13 +33,21 @@ export const RegisterBody = zod.object({
   "inviteCode": zod.string().max(registerBodyInviteCodeMax).optional().describe('Required while sign-up is invite-only (server env REGISTRATION_INVITE_CODE); case-insensitive')
 })
 
+export const registerResponseRoleDefault = `user`;
+
 export const RegisterResponse = zod.object({
   "id": zod.uuid(),
   "email": zod.email(),
   "name": zod.string(),
   "createdAt": zod.iso.datetime({"offset":true}),
   "avatarKey": zod.string().nullish().describe('Chosen avatar (avatar-01 … avatar-10)'),
-  "onboardedAt": zod.iso.datetime({"offset":true}).nullable().describe('Set when the learner profile is first saved; null means onboarding is pending')
+  "onboardedAt": zod.iso.datetime({"offset":true}).nullable().describe('Set when the learner profile is first saved; null means onboarding is pending'),
+  "role": zod.enum({
+  UserRoleUser: 'user',
+  UserRoleModerator: 'moderator',
+  UserRoleAdmin: 'admin',
+  UserRoleSuperAdmin: 'super_admin',
+}).default(registerResponseRoleDefault).describe('Platform role; anything but `user` may open the admin panel')
 })
 
 /**
@@ -57,13 +65,21 @@ export const LoginBody = zod.object({
   "password": zod.string().min(loginBodyPasswordMin).max(loginBodyPasswordMax)
 })
 
+export const loginResponseRoleDefault = `user`;
+
 export const LoginResponse = zod.object({
   "id": zod.uuid(),
   "email": zod.email(),
   "name": zod.string(),
   "createdAt": zod.iso.datetime({"offset":true}),
   "avatarKey": zod.string().nullish().describe('Chosen avatar (avatar-01 … avatar-10)'),
-  "onboardedAt": zod.iso.datetime({"offset":true}).nullable().describe('Set when the learner profile is first saved; null means onboarding is pending')
+  "onboardedAt": zod.iso.datetime({"offset":true}).nullable().describe('Set when the learner profile is first saved; null means onboarding is pending'),
+  "role": zod.enum({
+  UserRoleUser: 'user',
+  UserRoleModerator: 'moderator',
+  UserRoleAdmin: 'admin',
+  UserRoleSuperAdmin: 'super_admin',
+}).default(loginResponseRoleDefault).describe('Platform role; anything but `user` may open the admin panel')
 })
 
 /**
@@ -74,12 +90,20 @@ export const LogoutResponse = zod.void()
 /**
  * @summary The signed-in user
  */
+export const getMeResponseRoleDefault = `user`;
+
 export const GetMeResponse = zod.object({
   "id": zod.uuid(),
   "email": zod.email(),
   "name": zod.string(),
   "createdAt": zod.iso.datetime({"offset":true}),
   "avatarKey": zod.string().nullish().describe('Chosen avatar (avatar-01 … avatar-10)'),
-  "onboardedAt": zod.iso.datetime({"offset":true}).nullable().describe('Set when the learner profile is first saved; null means onboarding is pending')
+  "onboardedAt": zod.iso.datetime({"offset":true}).nullable().describe('Set when the learner profile is first saved; null means onboarding is pending'),
+  "role": zod.enum({
+  UserRoleUser: 'user',
+  UserRoleModerator: 'moderator',
+  UserRoleAdmin: 'admin',
+  UserRoleSuperAdmin: 'super_admin',
+}).default(getMeResponseRoleDefault).describe('Platform role; anything but `user` may open the admin panel')
 })
 

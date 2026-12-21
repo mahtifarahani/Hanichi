@@ -20,7 +20,11 @@ func NewHandler(svc *Service, cookies Cookies) *AuthHandler {
 }
 
 func toAPI(u User) api.User {
-	return api.User{Id: u.ID, Email: openapi_types.Email(u.Email), Name: u.Name, CreatedAt: u.CreatedAt, OnboardedAt: u.OnboardedAt, AvatarKey: u.AvatarKey}
+	role := api.UserRole(u.Role)
+	if role == "" {
+		role = api.UserRoleUser
+	}
+	return api.User{Id: u.ID, Email: openapi_types.Email(u.Email), Name: u.Name, CreatedAt: u.CreatedAt, OnboardedAt: u.OnboardedAt, AvatarKey: u.AvatarKey, Role: &role}
 }
 
 func (h *AuthHandler) Register(ctx context.Context, req api.RegisterRequestObject) (api.RegisterResponseObject, error) {
@@ -46,10 +50,14 @@ func (h *AuthHandler) Register(ctx context.Context, req api.RegisterRequestObjec
 
 func (h *AuthHandler) Login(ctx context.Context, req api.LoginRequestObject) (api.LoginResponseObject, error) {
 	u, token, err := h.svc.Login(ctx, string(req.Body.Email), req.Body.Password)
-	if errors.Is(err, ErrInvalidCredentials) {
+	switch {
+	case errors.Is(err, ErrInvalidCredentials):
 		return api.Login401JSONResponse{UnauthorizedJSONResponse: api.UnauthorizedJSONResponse{Code: "invalid_credentials", Message: "ایمیل یا رمز عبور اشتباه است."}}, nil
-	}
-	if err != nil {
+	case errors.Is(err, ErrRateLimited):
+		return api.Login429JSONResponse{RateLimitedJSONResponse: api.RateLimitedJSONResponse{Code: "rate_limited", Message: "تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید."}}, nil
+	case errors.Is(err, ErrAccountSuspended):
+		return api.Login403JSONResponse{Code: "account_suspended", Message: "حساب شما معلق شده است."}, nil
+	case err != nil:
 		return nil, err
 	}
 	cookie := h.cookies.set(token)

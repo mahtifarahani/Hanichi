@@ -24,6 +24,7 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 	"github.com/mahtifarahani/hanichi/backend/internal/filestore"
 	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/admin"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/aisettings"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/assessment"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/auth"
@@ -69,6 +70,7 @@ type handlers struct {
 	*chat.ChatHandler
 	*comments.CommentsHandler
 	*notifications.NotificationsHandler
+	*admin.AdminHandler
 }
 
 var _ api.StrictServerInterface = handlers{}
@@ -128,6 +130,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 		return chat.LoadMessage(ctx, pool, id)
 	}
 	hub.OriginPatterns = originPatterns(cfg.PublicBaseURL)
+	adminSvc := admin.NewService(pool, inserter, hub, cfg, log)
 	impl := handlers{
 		LearnerHandler:    learner.NewHandler(learnerSvc),
 		StartersHandler:   starters.NewHandler(starters.NewService(pool, inserter, aiSvc)),
@@ -149,6 +152,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 		CommentsHandler:   comments.NewHandler(comments.NewService(pool)),
 
 		NotificationsHandler: notifications.NewHandler(notifications.NewService(pool)),
+		AdminHandler:         admin.NewHandler(adminSvc),
 	}
 
 	strict := api.NewStrictHandlerWithOptions(impl, []api.StrictMiddlewareFunc{social.PublicProfileHeaders, podcast.AudioRequest}, api.StrictHTTPServerOptions{
@@ -170,6 +174,9 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 	apiRouter := chi.NewRouter()
 	apiRouter.Use(auth.Middleware(authSvc))
 	apiRouter.Use(limitUploadBody)
+	// Staff-only /api/admin/*: rejects anonymous callers, learners and cross-site writes before
+	// the request is validated against the spec.
+	apiRouter.Use(admin.Gate(cfg.PublicBaseURL, cfg.CookieSecure))
 	apiRouter.Use(oapimw.OapiRequestValidatorWithOptions(spec, &oapimw.Options{
 		// The validator would parse the whole multipart body in memory. The upload handler
 		// streams and validates the file itself; path parameters are still checked by the router.
@@ -200,6 +207,8 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 		Projects: projectsSvc, Learner: learnerSvc, Assessment: assessmentSvc,
 		Plan: planSvc, Practice: practiceSvc, Progress: progressSvc, Media: mediaSvc,
 	}, log))
+	// The admin panel MCP server authenticates only admin panel tokens (hca_...).
+	root.Handle("/mcp/admin", admin.MCPHandler(adminSvc, cfg.PublicBaseURL, log))
 	// Raw binary media & WebSocket routes live outside the OpenAPI spec and authenticate with the session cookie.
 	root.With(auth.Middleware(authSvc)).Get("/api/media/{mediaId}", media.ServeHandler(mediaSvc))
 	root.With(auth.Middleware(authSvc)).Get("/api/ws", hub.Handler())

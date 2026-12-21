@@ -106,3 +106,7 @@ func (i *Inserter) EnqueueLesson(ctx context.Context, tx pgx.Tx, args LessonGene
 	_, err := i.client.InsertTx(ctx, tx, args, nil)
 	return err
 }
+
+// Client exposes the River client to the admin panel, which lists, retries, cancels and deletes
+// jobs and pauses queues. It is insert-only: it never works jobs.
+func (i *Inserter) Client() *river.Client[pgx.Tx] { return i.client }
