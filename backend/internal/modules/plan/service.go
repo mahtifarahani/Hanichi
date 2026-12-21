@@ -27,16 +27,18 @@ import (
 )
 
 const (
-	stuckAfter     = 10 * time.Minute
-	defaultMinutes = 30
-	defaultZone    = "Asia/Tehran"
+	stuckAfter            = 10 * time.Minute
+	defaultMinutes        = 30
+	defaultZone           = "Asia/Tehran"
+	maxLessonContentBytes = 512 * 1024
 )
 
 type apiError struct {
 	code, message string
 }
 
-func (e *apiError) Error() string { return e.message }
+func (e *apiError) Error() string       { return e.message }
+func (e *apiError) ToolMessage() string { return e.message }
 
 var (
 	errProject         = &apiError{"project_not_found", "پروژه پیدا نشد."}
@@ -53,9 +55,11 @@ var (
 	errRetryAssessment = &apiError{"wrong_stage", "پیش از تلاش دوباره، سنجش سطح پروژه را کامل کنید."}
 	errSourcesPending  = &apiError{"sources_processing", "منبع‌ها هنوز در حال پردازش‌اند؛ کمی صبر کنید تا آماده شوند."}
 	errSharedInTeam    = &apiError{"plan_shared_in_team", "این برنامه با گروه به اشتراک گذاشته شده است؛ به‌جای بازسازی کامل، گام‌ها را مستقیماً ویرایش کنید."}
-	errInvalidSchedule = &apiError{"invalid_schedule", "تنظیمات زمان مطالعه یا حالت پوشش معتبر نیست."}
-	errNotLesson       = &apiError{"not_a_lesson", "این کار از نوع درس نیست."}
-	errTimezone        = &apiError{"invalid_timezone", "منطقهٔ زمانی معتبر نیست."}
+	errInvalidSchedule     = &apiError{"invalid_schedule", "تنظیمات زمان مطالعه یا حالت پوشش معتبر نیست."}
+	errNotLesson           = &apiError{"not_a_lesson", "این کار از نوع درس نیست."}
+	errLessonContent       = &apiError{"invalid_lesson", "متن درس معتبر نیست (نباید خالی یا بیشتر از ۵۱۲ کیلوبایت باشد)."}
+	errGroupLessonReadOnly = &apiError{"group_lesson_read_only", "متن درس گروه فقط توسط سازندهٔ گروه قابل ویرایش است."}
+	errTimezone            = &apiError{"invalid_timezone", "منطقهٔ زمانی معتبر نیست."}
 	errStrongKey       = &apiError{"ai_not_configured", "برای مدل قوی هنوز کلیدی تنظیم نشده است؛ کلید API خودتان را وارد کنید."}
 	errMediumKey       = &apiError{"ai_not_configured", "برای مدل متوسط هنوز کلیدی تنظیم نشده است؛ کلید API خودتان را وارد کنید."}
 )
@@ -630,6 +634,41 @@ func (s *Service) GenerateLesson(ctx context.Context, userID, taskID uuid.UUID) 
 			}
 		}
 		row, err := q.GetPlanTask(ctx, arg)
+		if err != nil {
+			return missing(err, errTask)
+		}
+		out, err = taskDetail(ctx, q, row)
+		return err
+	})
+	return out, err
+}
+
+// UpdateLesson replaces a lesson task's Markdown content and marks it ready.
+// Updating a shared group source lesson automatically propagates to linked member copies.
+func (s *Service) UpdateLesson(ctx context.Context, userID, taskID uuid.UUID, content string) (api.TaskDetail, error) {
+	cleaned := strings.TrimSpace(textnorm.UnwrapEscapedMarkdown(content))
+	if cleaned == "" || strings.ContainsRune(cleaned, 0) || len(cleaned) > maxLessonContentBytes {
+		return api.TaskDetail{}, errLessonContent
+	}
+	var out api.TaskDetail
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		task, err := q.LockPlanTask(ctx, sqlc.LockPlanTaskParams{ID: taskID, UserID: userID})
+		if err != nil {
+			return missing(err, errTask)
+		}
+		if task.Kind != "lesson" {
+			return errNotLesson
+		}
+		if task.TeamTaskID.Valid {
+			return errGroupLessonReadOnly
+		}
+		if _, err := q.UpdateLessonContent(ctx, sqlc.UpdateLessonContentParams{
+			ID: taskID, UserID: userID, LessonContent: pgtype.Text{String: cleaned, Valid: true},
+		}); err != nil {
+			return missing(err, errTask)
+		}
+		row, err := q.GetPlanTask(ctx, sqlc.GetPlanTaskParams{ID: taskID, UserID: userID})
 		if err != nil {
 			return missing(err, errTask)
 		}

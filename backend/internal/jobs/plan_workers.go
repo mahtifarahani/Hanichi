@@ -66,8 +66,10 @@ type PlanGenerateWorker struct {
 func (*PlanGenerateWorker) Timeout(*river.Job[PlanGenerateArgs]) time.Duration { return assessTimeout }
 
 func (w *PlanGenerateWorker) Work(ctx context.Context, job *river.Job[PlanGenerateArgs]) error {
+	attempt, maxAttempts := 1, 1
 	if job.JobRow != nil {
 		ctx = ai.WithRiverJob(ctx, job.ID)
+		attempt, maxAttempts = job.Attempt, job.MaxAttempts
 	}
 	if job.Args.PreferAgent {
 		ctx = ai.WithPreferAgent(ctx)
@@ -83,7 +85,7 @@ func (w *PlanGenerateWorker) Work(ctx context.Context, job *river.Job[PlanGenera
 	if err == nil {
 		err = r.generatePlan(ctx, plan)
 	}
-	return r.generationResult(ctx, ai.Strong, a.PlanID, job.Attempt, job.MaxAttempts, err, func(ctx context.Context, msg string) error {
+	return r.generationResult(ctx, ai.Strong, a.PlanID, attempt, maxAttempts, err, func(ctx context.Context, msg string) error {
 		return r.Queries.FailPlan(ctx, sqlc.FailPlanParams{ID: a.PlanID, UserID: a.UserID, UpdatedAt: a.Generation, Error: textVal(msg)})
 	})
 }
@@ -587,8 +589,10 @@ func (*LessonGenerateWorker) Timeout(*river.Job[LessonGenerateArgs]) time.Durati
 }
 
 func (w *LessonGenerateWorker) Work(ctx context.Context, job *river.Job[LessonGenerateArgs]) error {
+	attempt, maxAttempts := 1, 1
 	if job.JobRow != nil {
 		ctx = ai.WithRiverJob(ctx, job.ID)
+		attempt, maxAttempts = job.Attempt, job.MaxAttempts
 	}
 	if job.Args.PreferAgent {
 		ctx = ai.WithPreferAgent(ctx)
@@ -616,7 +620,7 @@ func (w *LessonGenerateWorker) Work(ctx context.Context, job *river.Job[LessonGe
 			err = r.Queries.FinishLesson(ctx, finish)
 		}
 	}
-	return r.generationResult(ctx, ai.Medium, a.TaskID, job.Attempt, job.MaxAttempts, err, func(ctx context.Context, msg string) error {
+	return r.generationResult(ctx, ai.Medium, a.TaskID, attempt, maxAttempts, err, func(ctx context.Context, msg string) error {
 		finish.LessonStatus, finish.LessonContent, finish.LessonError = "failed", pgtype.Text{}, textVal(msg)
 		return r.Queries.FinishLesson(ctx, finish)
 	})

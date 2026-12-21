@@ -112,6 +112,16 @@ type markDoneArgs struct {
 	taskArgs
 	Done *bool `json:"done"`
 }
+type updateLessonArgs struct {
+	TaskID  uuid.UUID `json:"taskId"`
+	Content string    `json:"content"`
+}
+type updateLessonResult struct {
+	TaskID       uuid.UUID        `json:"taskId"`
+	Title        string           `json:"title"`
+	LessonStatus api.LessonStatus `json:"lessonStatus"`
+	PageURL      string           `json:"pageUrl,omitempty"`
+}
 type quizArgs struct {
 	ItemID uuid.UUID `json:"itemId"`
 	api.QuizAnswerInput
@@ -222,6 +232,23 @@ func toolsFor(s *Service, svc Services) []tool {
 			object(schema{"taskId": idField, "done": schema{"type": "boolean", "default": true}}, "taskId"),
 			func(ctx context.Context, u uuid.UUID, in markDoneArgs) (api.PlanTask, error) {
 				return svc.Plan.SetDone(ctx, u, in.TaskID, in.Done == nil || *in.Done)
+			}),
+		bind("update_lesson", "Edit or replace the Markdown content of an existing lesson task and mark it ready. Pass raw Markdown directly as `content` (do NOT double-encode or wrap in extra quotes). If the project is shared as a group, edits propagate to linked member copies.", write,
+			object(schema{
+				"taskId":  idField,
+				"content": schema{"type": "string", "minLength": 1, "description": "Full updated lesson Markdown content."},
+			}, "taskId", "content"),
+			func(ctx context.Context, u uuid.UUID, in updateLessonArgs) (updateLessonResult, error) {
+				detail, err := svc.Plan.UpdateLesson(ctx, u, in.TaskID, in.Content)
+				if err != nil {
+					return updateLessonResult{}, err
+				}
+				return updateLessonResult{
+					TaskID:       detail.Id,
+					Title:        detail.Title,
+					LessonStatus: detail.LessonStatus,
+					PageURL:      s.jobPageURL("lesson", detail.ProjectId.String(), detail.Id.String()),
+				}, nil
 			}),
 		bind("add_memory_item", "Save a learner-provided fact or preference.", write,
 			object(schema{"text": textField, "kind": schema{"type": "string", "enum": []string{"goal", "habit", "note", "preference", "strength", "weakness"}}, "projectId": idField}, "kind", "text"),

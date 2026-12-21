@@ -1261,6 +1261,51 @@ func (q *Queries) SetPlanTaskDone(ctx context.Context, arg SetPlanTaskDoneParams
 	return i, err
 }
 
+const updateLessonContent = `-- name: UpdateLessonContent :one
+UPDATE plan_tasks
+SET lesson_status = 'ready',
+    lesson_content = $3,
+    lesson_error = NULL,
+    lesson_updated_at = clock_timestamp()
+WHERE id = $1 AND user_id = $2 AND kind = 'lesson' AND team_task_id IS NULL
+RETURNING id, step_id, plan_id, user_id, position, kind, title, minutes, document_id, focus, prompt, hint, solution, lesson_status, lesson_content, lesson_error, done_at, lesson_updated_at, note, note_updated_at, team_task_id
+`
+
+type UpdateLessonContentParams struct {
+	ID            uuid.UUID
+	UserID        uuid.UUID
+	LessonContent pgtype.Text
+}
+
+func (q *Queries) UpdateLessonContent(ctx context.Context, arg UpdateLessonContentParams) (PlanTask, error) {
+	row := q.db.QueryRow(ctx, updateLessonContent, arg.ID, arg.UserID, arg.LessonContent)
+	var i PlanTask
+	err := row.Scan(
+		&i.ID,
+		&i.StepID,
+		&i.PlanID,
+		&i.UserID,
+		&i.Position,
+		&i.Kind,
+		&i.Title,
+		&i.Minutes,
+		&i.DocumentID,
+		&i.Focus,
+		&i.Prompt,
+		&i.Hint,
+		&i.Solution,
+		&i.LessonStatus,
+		&i.LessonContent,
+		&i.LessonError,
+		&i.DoneAt,
+		&i.LessonUpdatedAt,
+		&i.Note,
+		&i.NoteUpdatedAt,
+		&i.TeamTaskID,
+	)
+	return i, err
+}
+
 const upsertStepFeedback = `-- name: UpsertStepFeedback :one
 INSERT INTO step_feedback (user_id, project_id, step_id, rating, comment)
 SELECT s.user_id, p.project_id, s.id, $1::int, $2::text
