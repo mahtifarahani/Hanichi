@@ -17,7 +17,7 @@ import {
   adminMeQueryKey,
   adminMeQueryOptions,
   loginMutationOptions,
-  logoutMutationOptions,
+  logoutRequest,
 } from './api'
 import { clearAdminSession, setAdminSession } from './auth'
 
@@ -47,7 +47,6 @@ export function PanelLoginPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const loginMutation = useMutation(loginMutationOptions())
-  const logoutMutation = useMutation(logoutMutationOptions())
 
   const form = useAppForm({
     defaultValues: {
@@ -68,14 +67,14 @@ export function PanelLoginPage() {
         const me = await queryClient.fetchQuery(adminMeQueryOptions())
         if (me.role === 'user') {
           clearAdminSession()
-          await logoutMutation.mutateAsync().catch(() => undefined)
+          await logoutRequest().catch(() => undefined)
           throw new Error('این حساب کاربری دسترسی ورود به پنل مدیریت را ندارد.')
         }
         setAdminSession(me)
       } catch (error) {
         if (error instanceof ApiError && error.status === 403) {
           clearAdminSession()
-          await logoutMutation.mutateAsync().catch(() => undefined)
+          await logoutRequest().catch(() => undefined)
           throw new Error(
             'این حساب کاربری دسترسی ورود به پنل مدیریت را ندارد.',
             { cause: error },

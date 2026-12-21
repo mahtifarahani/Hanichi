@@ -31,12 +31,15 @@ export function loginMutationOptions() {
   })
 }
 
+export function logoutRequest(): Promise<void> {
+  return request<void>('/auth/logout', {
+    method: 'POST',
+  })
+}
+
 export function logoutMutationOptions() {
   return mutationOptions({
-    mutationFn: () =>
-      request<void>('/auth/logout', {
-        method: 'POST',
-      }),
+    mutationFn: logoutRequest,
     meta: {
       successMessage: 'با موفقیت از پنل مدیریت خارج شدید.',
     },
