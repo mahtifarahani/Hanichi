@@ -3,16 +3,17 @@ name: Deploy release
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+      - '.gitleaks.toml'
+      - '.githooks/**'
   release:
     types: [published]
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: hanichi-production
-  cancel-in-progress: false
 
 jobs:
   checks:
@@ -23,7 +24,11 @@ jobs:
 
   deploy:
     needs: checks
+    if: needs.checks.outputs.deploy == 'true'
     runs-on: ubuntu-latest
+    concurrency:
+      group: hanichi-production
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
@@ -43,12 +48,12 @@ jobs:
           jq -n --arg revision "$GITHUB_SHA" --arg release "$release" \
             --arg deployment "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
             '{revision: $revision, release: $release, deployment: $deployment}' \
-            > frontend/public/release.json
-          git add -f frontend/public/release.json
+            > frontend/release.json
+          git add -f frontend/release.json
           tree=$(git write-tree)
           previous=$(git ls-remote --heads origin refs/heads/production | cut -f1)
           if [[ -n "$previous" ]]; then
-            git fetch --no-tags origin "$previous"
+            git fetch --depth=1 --no-tags origin "$previous"
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -72,15 +77,18 @@ jobs:
       - name: Verify the released revision and database
         run: |
           set -euo pipefail
-          for attempt in {1..90}; do
+          start=$(date +%s)
+          for attempt in {1..200}; do
             if curl -fs --max-time 8 "https://hanichi.ir/release.json?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" |
               jq -e --arg revision "$GITHUB_SHA" --arg deployment "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
                 '.revision == $revision and .deployment == $deployment' >/dev/null 2>&1 &&
               curl -fs --max-time 8 https://hanichi.ir/api/health |
                 jq -e '.status == "ok" and .database == "ok"' >/dev/null 2>&1; then
+              elapsed=$(( $(date +%s) - start ))
+              echo "Live and healthy in ${elapsed}s (attempt ${attempt})"
               exit 0
             fi
-            sleep 10
+            sleep 3
           done
           echo 'The released revision or database did not become healthy in time'
           curl -fsS --max-time 8 https://hanichi.ir/api/health || true

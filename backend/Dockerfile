@@ -3,15 +3,19 @@ WORKDIR /src
 ARG GOPROXY=https://proxy.golang.org|https://goproxy.io|https://goproxy.cn|direct
 ENV GOPROXY=${GOPROXY}
 COPY go.mod go.sum ./
-RUN set -eu; \
+RUN --mount=type=cache,id=hanichi-go-mod,target=/go/pkg/mod \
+    set -eu; \
     for attempt in 1 2 3; do \
       if go mod download; then break; fi; \
       if [ "$attempt" -eq 3 ]; then exit 1; fi; \
       echo "go mod download failed (attempt $attempt), retrying..."; \
       sleep 3; \
     done
-COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/worker
+COPY cmd ./cmd
+COPY internal ./internal
+RUN --mount=type=cache,id=hanichi-go-mod,target=/go/pkg/mod \
+    --mount=type=cache,id=hanichi-go-build,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/worker
 
 # poppler-utils provides pdfinfo and pdftotext for PDF sources; ca-certificates for crawling https sites.
 FROM alpine:3.23

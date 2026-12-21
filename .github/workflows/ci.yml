@@ -2,11 +2,89 @@ name: ci
 on:
   pull_request:
   workflow_call:
+    outputs:
+      deploy:
+        description: Whether any deployable files changed
+        value: ${{ jobs.changes.outputs.deploy }}
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      backend_gen_api: ${{ steps.detect.outputs.backend_gen_api }}
+      backend_gen_sql: ${{ steps.detect.outputs.backend_gen_sql }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+      frontend_gen: ${{ steps.detect.outputs.frontend_gen }}
+      deploy: ${{ steps.detect.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Detect changed areas
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          all=false
+          changed=""
+
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            if git rev-parse --verify HEAD^2 >/dev/null 2>&1; then
+              changed=$(git diff --name-only HEAD^1 HEAD)
+            elif [[ -n "$PR_BASE_SHA" ]] && git fetch --depth=1 --no-tags origin "$PR_BASE_SHA" >/dev/null 2>&1; then
+              changed=$(git diff --name-only "$PR_BASE_SHA" HEAD)
+            else
+              all=true
+            fi
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            base=""
+            if git fetch --depth=1 --no-tags origin refs/heads/production >/dev/null 2>&1; then
+              base=$(git show FETCH_HEAD:frontend/release.json 2>/dev/null | jq -r '.revision // empty' || true)
+              if [[ -z "$base" ]]; then
+                base=$(git show FETCH_HEAD:frontend/public/release.json 2>/dev/null | jq -r '.revision // empty' || true)
+              fi
+            fi
+            if [[ -z "$base" ]]; then
+              base="$PUSH_BEFORE_SHA"
+            fi
+            if [[ -z "$base" || "$base" == "0000000000000000000000000000000000000000" || "$base" == "$GITHUB_SHA" ]]; then
+              all=true
+            elif git fetch --depth=1 --no-tags origin "$base" >/dev/null 2>&1; then
+              changed=$(git diff --name-only "$base" HEAD)
+            else
+              all=true
+            fi
+          else
+            all=true
+          fi
+
+          emit() {
+            local key="$1" pattern="$2" val="false"
+            if [[ "$all" == "true" ]] || printf '%s\n' "$changed" | grep -Eq "$pattern"; then
+              val="true"
+            fi
+            echo "${key}=${val}" >> "$GITHUB_OUTPUT"
+            echo "${key}=${val}"
+          }
+
+          emit backend '^(backend/|api/|Makefile$|\.github/workflows/ci\.yml$)'
+          emit backend_gen_api '^(api/|backend/oapi-codegen\.yaml$|backend/internal/api/|Makefile$)'
+          emit backend_gen_sql '^(backend/sqlc\.yaml$|backend/internal/db/(migrations|queries|sqlc)/|Makefile$)'
+          emit frontend '^(frontend/|api/|\.github/workflows/ci\.yml$)'
+          emit frontend_gen '^(api/|frontend/orval\.config\.ts$|frontend/app/modules/API/Proxy/)'
+          emit deploy '^(backend/|frontend/|api/|deploy/)'
+
   secrets:
     runs-on: ubuntu-latest
     steps:
@@ -18,20 +96,32 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: backend/go.mod
+          cache: true
+          cache-dependency-path: backend/go.sum
       - run: go vet ./... && go test ./...
         working-directory: backend
-      - name: generated code is up to date
+      - name: generated API code is up to date
+        if: needs.changes.outputs.backend_gen_api == 'true'
         run: |
-          make gen-go gen-sql
-          git diff --exit-code -- backend/internal/api backend/internal/db/sqlc
+          make gen-go
+          git diff --exit-code -- backend/internal/api
+      - name: generated SQL code is up to date
+        if: needs.changes.outputs.backend_gen_sql == 'true'
+        run: |
+          make gen-sql
+          git diff --exit-code -- backend/internal/db/sqlc
 
   frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,9 +133,10 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --prefer-offline
         working-directory: frontend
       - name: generated client is up to date
+        if: needs.changes.outputs.frontend_gen == 'true'
         run: |
           pnpm gen
           git diff --exit-code -- app/modules/API/Proxy
