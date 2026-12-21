@@ -424,7 +424,8 @@ func TestMCPInitiatedPlanPrefersAgentInAutoMode(t *testing.T) {
 		R: &jobs.PlanningRunner{Pool: s.pool, Queries: s.q, AI: s.ai, Log: quiet, Jobs: s.jobs},
 	}
 	err = worker.Work(ctx, &river.Job[jobs.PlanGenerateArgs]{Args: planArgs})
-	if err == nil || !strings.Contains(err.Error(), "snooze") {
+	var snooze *river.JobSnoozeError
+	if !errors.As(err, &snooze) {
 		t.Fatalf("expected worker to snooze for MCP agent, got err=%v", err)
 	}
 	openJobs, err := s.ListJobs(ctx, user)
@@ -475,9 +476,9 @@ func TestGenerateAllContentViaMCP(t *testing.T) {
 	s, svc, user := setup(t, ai.Config{})
 	ctx := t.Context()
 	project, planID := readyPlan(t, s, user)
-	// Add two lessons whose combined duration far exceeds the 14-day prepare_ahead cap, plus an exercise.
-	addLesson(t, s, user, planID, 1, 600, "none", nil)
-	addLesson(t, s, user, planID, 2, 600, "none", nil)
+	// Add two lessons and an exercise to verify generate_all_content queues every missing item.
+	addLesson(t, s, user, planID, 1, 90, "none", nil)
+	addLesson(t, s, user, planID, 2, 90, "none", nil)
 	step3 := insertID(t, s, "INSERT INTO plan_steps (user_id,plan_id,position,title,summary) VALUES ($1,$2,3,'گام ۳','خلاصه')", user, planID)
 	insertID(t, s, `INSERT INTO plan_tasks (user_id,plan_id,step_id,position,kind,title,minutes) VALUES ($1,$2,$3,1,'exercise','تمرین نمونه',60)`, user, planID, step3)
 
@@ -496,7 +497,7 @@ func TestGenerateAllContentViaMCP(t *testing.T) {
 
 	// generate_all_content requires generate scope.
 	deniedResp := rpc(h, readOnly.Secret, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"generate_all_content","arguments":{"projectId":"`+project.String()+`"}}}`)
-	if deniedResp.Code != http.StatusOK || !strings.Contains(deniedResp.Body.String(), `"error"`) {
+	if deniedResp.Code != http.StatusOK || !strings.Contains(deniedResp.Body.String(), `"isError":true`) {
 		t.Fatalf("expected scope error for read-only token, got %d %s", deniedResp.Code, deniedResp.Body.String())
 	}
 
@@ -539,5 +540,92 @@ func TestGenerateAllContentViaMCP(t *testing.T) {
 	}
 	if lessonJobs != 2 || exerciseJobs != 1 {
 		t.Fatalf("expected 2 lesson jobs and 1 exercise job, got %d lessons and %d exercises", lessonJobs, exerciseJobs)
+	}
+}
+
+func TestUpdateLessonViaMCP(t *testing.T) {
+	s, svc, user := setup(t, ai.Config{})
+	ctx := t.Context()
+	_, planID := readyPlan(t, s, user)
+	initial := "# عنوان قدیمی\nمتن اولیه"
+	lessonID := addLesson(t, s, user, planID, 1, 20, "ready", &initial)
+
+	// Non-lesson task in the same plan.
+	step2 := insertID(t, s, "INSERT INTO plan_steps (user_id,plan_id,position,title,summary) VALUES ($1,$2,2,'گام ۲','خلاصه')", user, planID)
+	exerciseID := insertID(t, s, `INSERT INTO plan_tasks (user_id,plan_id,step_id,position,kind,title,minutes) VALUES ($1,$2,$3,1,'exercise','تمرین',15)`, user, planID, step2)
+
+	// Linked member copy to verify DB trigger propagation and read-only guard on member copy.
+	member := dbtest.User(t, s.q, "member@example.com")
+	_, memberPlanID := readyPlan(t, s, member)
+	memberStep := insertID(t, s, "INSERT INTO plan_steps (user_id,plan_id,position,title,summary) VALUES ($1,$2,1,'گام','خلاصه')", member, memberPlanID)
+	memberLessonID := insertID(t, s, `INSERT INTO plan_tasks (user_id,plan_id,step_id,position,kind,title,minutes,lesson_status,lesson_content,team_task_id)
+VALUES ($1,$2,$3,1,'lesson','درس نمونه',20,'ready',$4,$5)`, member, memberPlanID, memberStep, initial, lessonID)
+
+	h := StreamHandler(s, svc, quiet)
+	readOnly := tokenFor(t, s, user, api.McpScopeRead)
+	writer := tokenFor(t, s, user, api.McpScopeRead, api.McpScopeWrite)
+	memberWriter := tokenFor(t, s, member, api.McpScopeRead, api.McpScopeWrite)
+
+	// Read-only token is rejected.
+	denied := rpc(h, readOnly.Secret, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"update_lesson","arguments":{"taskId":"`+lessonID.String()+`","content":"# جدید"}}}`)
+	if !strings.Contains(denied.Body.String(), `"isError":true`) {
+		t.Fatalf("read-only token updated lesson: %s", denied.Body)
+	}
+
+	// Non-lesson task returns the specific Persian error message (via ToolMessage).
+	notLesson := rpc(h, writer.Secret, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"update_lesson","arguments":{"taskId":"`+exerciseID.String()+`","content":"# جدید"}}}`)
+	if !strings.Contains(notLesson.Body.String(), `"isError":true`) || !strings.Contains(notLesson.Body.String(), "این کار از نوع درس نیست.") {
+		t.Fatalf("expected specific not_a_lesson error, got: %s", notLesson.Body)
+	}
+
+	// Empty content is rejected.
+	empty := rpc(h, writer.Secret, `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"update_lesson","arguments":{"taskId":"`+lessonID.String()+`","content":"   "}}}`)
+	if !strings.Contains(empty.Body.String(), `"isError":true`) || !strings.Contains(empty.Body.String(), "متن درس معتبر نیست") {
+		t.Fatalf("expected invalid_lesson error, got: %s", empty.Body)
+	}
+
+	// Member copy cannot be edited directly.
+	memberResp := rpc(h, memberWriter.Secret, `{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"update_lesson","arguments":{"taskId":"`+memberLessonID.String()+`","content":"# ویرایش عضو"}}}`)
+	if !strings.Contains(memberResp.Body.String(), `"isError":true`) || !strings.Contains(memberResp.Body.String(), "سازندهٔ گروه") {
+		t.Fatalf("expected group read-only error, got: %s", memberResp.Body)
+	}
+
+	// Creator update succeeds, returns pageUrl, updates lesson, and propagates to member copy.
+	updated := "# عنوان ویرایش‌شده\n\nمتن روان و درست فارسی."
+	argsJSON, _ := json.Marshal(map[string]any{"taskId": lessonID.String(), "content": updated})
+	okResp := rpc(h, writer.Secret, `{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"update_lesson","arguments":`+string(argsJSON)+`}}`)
+	if okResp.Code != http.StatusOK || strings.Contains(okResp.Body.String(), `"isError":true`) || !strings.Contains(okResp.Body.String(), "/tasks/"+lessonID.String()) {
+		t.Fatalf("update_lesson failed: %d %s", okResp.Code, okResp.Body)
+	}
+
+	task, err := s.q.GetPlanTask(ctx, sqlc.GetPlanTaskParams{ID: lessonID, UserID: user})
+	if err != nil || task.PlanTask.LessonStatus != "ready" || task.PlanTask.LessonContent.String != updated {
+		t.Fatalf("owner task not updated: status=%s content=%q err=%v", task.PlanTask.LessonStatus, task.PlanTask.LessonContent.String, err)
+	}
+	copyTask, err := s.q.GetPlanTask(ctx, sqlc.GetPlanTaskParams{ID: memberLessonID, UserID: member})
+	if err != nil || copyTask.PlanTask.LessonContent.String != updated {
+		t.Fatalf("member copy did not receive propagated update: content=%q err=%v", copyTask.PlanTask.LessonContent.String, err)
+	}
+
+	// Protocol version header accepts supported newer/older versions and rejects unknown ones.
+	for _, ver := range []string{"2025-11-25", "2025-06-18", "2025-03-26"} {
+		req := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":6,"method":"ping"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+writer.Secret)
+		req.Header.Set("MCP-Protocol-Version", ver)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("protocol version %s rejected with %d", ver, rec.Code)
+		}
+	}
+	badVerReq := httptest.NewRequest(http.MethodPost, "/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":7,"method":"ping"}`))
+	badVerReq.Header.Set("Content-Type", "application/json")
+	badVerReq.Header.Set("Authorization", "Bearer "+writer.Secret)
+	badVerReq.Header.Set("MCP-Protocol-Version", "1999-01-01")
+	badVerRec := httptest.NewRecorder()
+	h.ServeHTTP(badVerRec, badVerReq)
+	if badVerRec.Code != http.StatusBadRequest {
+		t.Fatalf("unsupported protocol version returned %d", badVerRec.Code)
 	}
 }

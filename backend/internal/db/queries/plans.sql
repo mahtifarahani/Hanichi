@@ -195,6 +195,15 @@ UPDATE plan_tasks
 SET lesson_status = $4, lesson_content = $5, lesson_error = $6, lesson_updated_at = now()
 WHERE id = $1 AND user_id = $2 AND lesson_updated_at = $3 AND lesson_status = 'generating';
 
+-- name: UpdateLessonContent :one
+UPDATE plan_tasks
+SET lesson_status = 'ready',
+    lesson_content = $3,
+    lesson_error = NULL,
+    lesson_updated_at = clock_timestamp()
+WHERE id = $1 AND user_id = $2 AND kind = 'lesson' AND team_task_id IS NULL
+RETURNING *;
+
 -- name: ListTodayProjects :many
 SELECT pr.id AS project_id, pr.title, pr.urgency, pr.importance, pr.pinned_at, p.id AS plan_id,
        COALESCE(p.status, '')::text AS plan_status,

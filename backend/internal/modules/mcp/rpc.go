@@ -24,6 +24,8 @@ import (
 )
 
 const protocolVersion = "2025-06-18"
+
+var supportedProtocolVersions = []string{"2025-11-25", protocolVersion, "2025-03-26", "2024-11-05"}
 const memoryURI = "hanichi://learner/memory"
 const planURIPrefix = "hanichi://projects/"
 
@@ -98,7 +100,7 @@ func (h *streamHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if version := r.Header.Get("MCP-Protocol-Version"); version != "" && version != protocolVersion {
+	if version := r.Header.Get("MCP-Protocol-Version"); version != "" && !slices.Contains(supportedProtocolVersions, version) {
 		http.Error(w, "Unsupported protocol version", http.StatusBadRequest)
 		return
 	}
