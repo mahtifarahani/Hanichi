@@ -96,9 +96,11 @@ Turn any step into a two-voice Persian conversation — a host and a guest with 
 Original avatars, a bio, a public handle (`/u/handle`), and control over whether your badges, streak, heatmap and projects are visible.
 
 ### 🛡️ Admin panel & Admin MCP
-- Built in [`admin/`](admin/) with `@bonyad/ui` and `@bonyad/ravand` (v0.7.0), served at `/admin/` behind role-based access control (`moderator`, `admin`, `super_admin`), CSRF origin checks, login throttling, and an append-only audit log.
-- Includes KPI & timeseries dashboards, user/session/suspension management, project & source retry queue, group & comment moderation, AI usage & River background job controls, announcements, system health, and a dedicated **Admin MCP server** at `/mcp/admin` using separate `hca_` tokens.
-- Promote your first super admin safely via CLI (never hardcoded in git):
+- Built in [`admin/`](admin/) with `@bonyad/ui` and `@bonyad/ravand` (`v0.7.0`), served at `/admin/` behind role-based access control (`moderator`, `admin`, `super_admin`), CSRF origin checks, login throttling, and an append-only audit log.
+- **Full operations suite**: KPI & timeseries dashboards (`@tanstack/charts`), user/session/suspension management, project & source retry queue, group & comment moderation, AI usage & River background job controls, broadcast announcements, and system health.
+- **Keyboard-first UX**: built-in `⌘K`/`Ctrl+K` command palette, `G` + key page navigation (`G D`, `G U`, `G P`, …), `?` shortcuts overlay, table navigation (`/` search, `J`/`K`/`X`/`Enter`), and `⌘S` form submission powered by `@tanstack/react-hotkeys`.
+- **Dedicated Admin MCP server** at `/mcp/admin` (Streamable HTTP JSON-RPC 2.0): exposes 24 admin tools and 2 resources (`hanichi-admin://overview`, `hanichi-admin://health`) using isolated, scoped `hca_` tokens (`read`, `moderate`, `ops`, `write`) with live role/suspension checks and full audit logging — plus copy-paste client setup snippets for Claude Code, Codex, Antigravity, and Cursor in the panel.
+- Promote your first super admin safely via CLI (or `ADMIN_BOOTSTRAP_USER_ID` when no active `super_admin` exists; never hardcoded in git):
   ```sh
   # Docker Compose
   docker compose -f deploy/docker-compose.yml exec backend /app/admin promote --email you@example.com --role super_admin
@@ -118,14 +120,16 @@ cp .env.example .env    # set POSTGRES_PASSWORD and AI_MASTER_KEY
 make up                 # http://<server>:8088
 ```
 
-Everything comes up with Docker Compose: the database (Postgres + pgvector), the back-end, the background job worker, the web app and the speech engine. Add model keys in the in-app settings, or connect your own model over MCP.
+Everything comes up with Docker Compose: the database (Postgres + pgvector), the back-end, the background job worker, the web app (`/`), the admin panel (`/admin/`), the Admin MCP endpoint (`/mcp/admin`), and the speech engine. Add model keys in the in-app settings, or connect your own model over MCP.
 
 ### Development
 
 ```sh
-make setup   # dependencies + gitleaks hook + create .env
-make dev     # Postgres in Docker + back-end :8080 + front-end http://localhost:5173
-make gen     # regenerate server code, database layer and front-end client from api/openapi.yaml
+make setup      # dependencies (frontend, admin, backend) + gitleaks hook + create .env
+make dev        # Postgres in Docker + back-end :8080 + front-end :5173 + admin :5174/admin/
+make dev-admin  # run only the admin panel dev server (http://localhost:5174/admin/)
+make gen        # regenerate server code, database layer and front-end client from api/openapi.yaml
+make check      # run Go vet/tests, frontend checks, admin checks (tsc, oxlint, ravand, bonyad-ui doctor)
 ```
 
 The API contract is written first (`api/openapi.yaml`) and both server and client code are generated from it. Full product and architecture plan: [docs/PLAN.md](docs/PLAN.md)
@@ -136,15 +140,18 @@ The API contract is written first (`api/openapi.yaml`) and both server and clien
 |---|---|
 | Back-end | Go · chi · oapi-codegen · pgx · sqlc · goose · River (background jobs) |
 | Front-end | React · Vite · TypeScript · TanStack Router & Query · Tailwind v4 · react-aria · tailwind-variants |
+| Admin panel | React · Vite · `@bonyad/ui` · `@bonyad/ravand` · TanStack Router, Query, Charts & Hotkeys · Tailwind v4 |
 | Data | Postgres 17 · pgvector · pg_trgm |
 | Realtime | WebSocket + Postgres LISTEN/NOTIFY |
-| AI | Any OpenAI-compatible provider, 3 model tiers · MCP server · Piper TTS (self-hosted) |
+| AI & MCP | Any OpenAI-compatible provider, 3 model tiers · Learner MCP (`/mcp`) & Admin MCP (`/mcp/admin`) · Piper TTS |
 | Runtime | Docker Compose · nginx |
-| Quality | oxlint · oxfmt · gitleaks |
+| Quality | oxlint · oxfmt · `@bonyad/ravand-mcp` (`ravand check`) · `@bonyad/ui-mcp` (`bonyad-ui doctor`) · gitleaks |
 
 ## 🔒 Security and privacy
 
 - Hosted on your own server; speech is synthesised on your own server too.
 - API keys are stored encrypted and are never sent back to the browser.
+- Admin APIs enforce live role/permission checks, CSRF `Origin` / `Sec-Fetch-Site` validation, login rate-limiting, `Cache-Control: no-store`, and an append-only audit log.
+- Admin MCP tokens (`hca_`) are strictly isolated from learner MCP tokens (`hcp_`) and require both token scope and live staff permissions.
 - User emails are never shown on any public page, group or chat.
 - `.env`, keys, uploaded files and licensed fonts are never committed; gitleaks runs on every commit and in CI.
