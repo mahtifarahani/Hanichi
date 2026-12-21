@@ -173,3 +173,77 @@ export function parseStepsBlock(raw: string): WalkthroughStep[] | null {
   }
   return steps.length >= 2 ? steps : null;
 }
+
+export type ChartType = 'bar' | 'line' | 'area';
+
+export type ChartSeries = {
+  name: string;
+  values: number[];
+  color?: string;
+};
+
+export type ParsedChart = {
+  type: ChartType;
+  title?: string;
+  subtitle?: string;
+  unit?: string;
+  xLabel?: string;
+  yLabel?: string;
+  labels: string[];
+  series: ChartSeries[];
+};
+
+const VALID_CHART_TYPES = new Set<ChartType>(['bar', 'line', 'area']);
+const SAFE_COLOR_RE = /^(#[0-9a-fA-F]{3,8}|rgb\([\d\s.,%]+\)|hsl\([\d\s.,%]+\)|var\(--[a-zA-Z0-9-]+\))$/;
+
+export function parseChartBlock(raw: string): ParsedChart | null {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('{')) return null;
+  try {
+    const obj = JSON.parse(trimmed) as {
+      type?: unknown;
+      title?: unknown;
+      subtitle?: unknown;
+      unit?: unknown;
+      xLabel?: unknown;
+      yLabel?: unknown;
+      labels?: unknown;
+      series?: unknown;
+    };
+    const chartType = (typeof obj.type === 'string' ? obj.type.toLowerCase() : 'bar') as ChartType;
+    if (!VALID_CHART_TYPES.has(chartType)) return null;
+    if (!Array.isArray(obj.labels) || obj.labels.length < 2 || obj.labels.length > 40) return null;
+    const labels = obj.labels.map((l) => String(l).trim());
+    if (labels.some((l) => !l)) return null;
+    if (!Array.isArray(obj.series) || obj.series.length < 1 || obj.series.length > 6) return null;
+
+    const series: ChartSeries[] = [];
+    for (const s of obj.series) {
+      if (!s || typeof s !== 'object') return null;
+      const rec = s as {name?: unknown; values?: unknown; color?: unknown};
+      const name = typeof rec.name === 'string' ? rec.name.trim() : '';
+      if (!name || !Array.isArray(rec.values) || rec.values.length !== labels.length) return null;
+      const values: number[] = [];
+      for (const v of rec.values) {
+        if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+        values.push(v);
+      }
+      const color =
+        typeof rec.color === 'string' && SAFE_COLOR_RE.test(rec.color.trim()) ? rec.color.trim() : undefined;
+      series.push({name, values, color});
+    }
+
+    return {
+      type: chartType,
+      title: typeof obj.title === 'string' && obj.title.trim() ? obj.title.trim() : undefined,
+      subtitle: typeof obj.subtitle === 'string' && obj.subtitle.trim() ? obj.subtitle.trim() : undefined,
+      unit: typeof obj.unit === 'string' && obj.unit.trim() ? obj.unit.trim() : undefined,
+      xLabel: typeof obj.xLabel === 'string' && obj.xLabel.trim() ? obj.xLabel.trim() : undefined,
+      yLabel: typeof obj.yLabel === 'string' && obj.yLabel.trim() ? obj.yLabel.trim() : undefined,
+      labels,
+      series
+    };
+  } catch {
+    return null;
+  }
+}
