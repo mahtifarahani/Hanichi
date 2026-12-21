@@ -32,7 +32,8 @@ const planURIPrefix = "hanichi://projects/"
 const serverInstructions = "You are connected to Hanichi (هنی‌چی), a Persian personal learning coach. " +
 	"CRITICAL — Agent generation loop: whenever the user's mode is 'auto' (default) or 'agent' and your token has the 'generate' scope, AI-backed steps you initiate via MCP — start_assessment (mapping), submit_assessment (questioning / grading), start_plan (generating), prepare_ahead (lessons / quizzes / cards / exercises), generate_all_content (all remaining lessons and exercises for a project to convert it into a group) — are queued as agent jobs for YOU to complete instead of running on a server API key (only explicit 'server' mode runs them on the server). " +
 	"Whenever an assessment is in status mapping/questioning/grading, a plan is in status generating, or after calling create_project/start_assessment/submit_assessment/start_plan/prepare_ahead/generate_all_content, ALWAYS call list_agent_jobs, then for each pending job call get_agent_job (to claim it and read instructions, input, and exact jsonSchema), generate the answer yourself, and call submit_agent_job. Repeat until no pending jobs remain for that flow, then re-read get_assessment, get_plan, or get_share_readiness. Never sit polling get_assessment without checking list_agent_jobs. " +
-	"Project creation rules: BEFORE calling create_project, ask the user how urgent (urgency: low|normal|high) and how important (importance: low|normal|high) the project is unless they already told you. Keep `goal` concise (1-2 short sentences, ideally under 220 characters) — do NOT dump a full multi-phase syllabus into `goal`. Use add_source to attach documentation URLs or study notes to a project."
+	"Project creation rules: BEFORE calling create_project, ask the user how urgent (urgency: low|normal|high) and how important (importance: low|normal|high) the project is unless they already told you. Keep `goal` concise (1-2 short sentences, ideally under 220 characters) — do NOT dump a full multi-phase syllabus into `goal`. Use add_source to attach documentation URLs or study notes to a project. " +
+	"Rich interactive lessons: When writing or editing lessons (submit_agent_job or update_lesson), make concepts genuinely visual and interactive — use upload_lesson_image to upload lightweight generated illustrations (PNG/WebP/JPEG, keep <=1280px and under 500 KB — oversized PNG/JPEG are auto-resized and compressed) or compact static vector SVG diagrams (<=200 KB) and embed them with `![caption](/api/media/...)`; include standalone YouTube video links (`[عنوان ویدیو](https://www.youtube.com/watch?v=...)`) or authoritative reference link cards (`[عنوان منبع](https://... \"توضیح کوتاه\")`) on their own line when genuinely helpful (only real, verified URLs); use callouts (`> [!TIP]`, `> [!WARNING]`, `> [!NOTE]`, `> [!IMPORTANT]`, `> [!EXAMPLE]`), interactive quick-checks (fenced `quiz` blocks with question/options/answer/explanation), click-to-reveal answers (fenced `reveal` blocks), and interactive step-by-step walkthroughs (fenced `steps` blocks)."
 
 type streamHandler struct {
 	svc      *Service
@@ -112,7 +113,7 @@ func (h *streamHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Client must accept application/json", http.StatusNotAcceptable)
 		return
 	}
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1024*1024))
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 8*1024*1024))
 	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {

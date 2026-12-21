@@ -26,6 +26,7 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/assessment"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/learner"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/media"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/plan"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/practice"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/progress"
@@ -46,11 +47,13 @@ func setup(t *testing.T, cfg ai.Config) (*Service, Services, uuid.UUID) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	store := filestore.Store{Dir: t.TempDir()}
 	return NewService(pool, model, inserter, "https://hanichi.example/"), Services{
-		Projects: projects.NewService(pool, inserter, filestore.Store{Dir: t.TempDir()}, quiet),
+		Projects: projects.NewService(pool, inserter, store, quiet),
 		Plan:     plan.NewService(pool, inserter, model), Practice: practice.NewService(pool, inserter, model),
 		Learner: learner.NewService(pool, inserter, model), Progress: progress.NewService(pool),
 		Assessment: assessment.NewService(pool, inserter, model),
+		Media:      media.NewService(pool, store),
 	}, user
 }
 
@@ -627,5 +630,34 @@ VALUES ($1,$2,$3,1,'lesson','درس نمونه',20,'ready',$4,$5)`, member, memb
 	h.ServeHTTP(badVerRec, badVerReq)
 	if badVerRec.Code != http.StatusBadRequest {
 		t.Fatalf("unsupported protocol version returned %d", badVerRec.Code)
+	}
+}
+
+func TestUploadLessonImageViaMCP(t *testing.T) {
+	s, svc, user := setup(t, ai.Config{})
+	h := StreamHandler(s, svc, quiet)
+	readOnly := tokenFor(t, s, user, api.McpScopeRead)
+	writer := tokenFor(t, s, user, api.McpScopeRead, api.McpScopeWrite)
+
+	validSVG := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60"><rect width="120" height="60" fill="#eef"/><text x="10" y="35">Client</text></svg>`
+	argsJSON, _ := json.Marshal(map[string]any{"alt": "نمودار Client و Server", "svg": validSVG})
+
+	// Read-only token rejected.
+	denied := rpc(h, readOnly.Secret, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"upload_lesson_image","arguments":`+string(argsJSON)+`}}`)
+	if !strings.Contains(denied.Body.String(), `"isError":true`) {
+		t.Fatalf("read-only token uploaded image: %s", denied.Body)
+	}
+
+	// Write token uploads SVG and gets /api/media/ URL and markdown snippet.
+	okResp := rpc(h, writer.Secret, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"upload_lesson_image","arguments":`+string(argsJSON)+`}}`)
+	if okResp.Code != http.StatusOK || strings.Contains(okResp.Body.String(), `"isError":true`) || !strings.Contains(okResp.Body.String(), "/api/media/") {
+		t.Fatalf("upload_lesson_image failed: %d %s", okResp.Code, okResp.Body)
+	}
+
+	// Unsafe SVG rejected with specific Persian error.
+	badArgs, _ := json.Marshal(map[string]any{"alt": "تست", "svg": `<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`})
+	badResp := rpc(h, writer.Secret, `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"upload_lesson_image","arguments":`+string(badArgs)+`}}`)
+	if !strings.Contains(badResp.Body.String(), `"isError":true`) || !strings.Contains(badResp.Body.String(), "غیرامن") {
+		t.Fatalf("expected unsafe svg error, got: %s", badResp.Body)
 	}
 }

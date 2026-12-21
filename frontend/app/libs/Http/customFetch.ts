@@ -22,7 +22,17 @@ const NO_BODY = new Set([204, 205, 304]);
 
 /** orval mutator: every generated endpoint goes through here. */
 export const customFetch = async <T>(url: string, options: RequestInit): Promise<T> => {
-  const res = await fetch(url, {credentials: 'same-origin', ...options});
+  let reqOptions = options;
+  // Avoid sending `Content-Type: application/json` with an empty body on optional-body POSTs,
+  // which makes the OpenAPI validator reject the request with EOF.
+  if (options.body === undefined && options.headers) {
+    const headers = new Headers(options.headers);
+    if (headers.get('Content-Type')?.toLowerCase().includes('application/json')) {
+      headers.delete('Content-Type');
+      reqOptions = {...options, headers};
+    }
+  }
+  const res = await fetch(url, {credentials: 'same-origin', ...reqOptions});
   const body = NO_BODY.has(res.status) ? undefined : await res.json().catch(() => undefined);
 
   if (!res.ok) throw new ApiError(res.status, body);

@@ -59,6 +59,16 @@ func (s Store) SaveMP3(userID uuid.UUID, r io.Reader) (string, error) {
 	return s.save(userID, ".mp3", r)
 }
 
+// SaveImage stores a validated lesson image (png, jpg, webp, svg) in the user's directory.
+func (s Store) SaveImage(userID uuid.UUID, ext string, r io.Reader) (string, error) {
+	switch ext {
+	case ".png", ".jpg", ".webp", ".svg":
+		return s.save(userID, ext, r)
+	default:
+		return "", fmt.Errorf("filestore: unsupported image extension %q", ext)
+	}
+}
+
 func (s Store) save(userID uuid.UUID, extension string, r io.Reader) (string, error) {
 	var rnd [16]byte
 	if _, err := rand.Read(rnd[:]); err != nil {

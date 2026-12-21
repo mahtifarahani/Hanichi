@@ -15,6 +15,7 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/api"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/assessment"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/learner"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/media"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/plan"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/practice"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/progress"
@@ -28,6 +29,7 @@ type Services struct {
 	Learner    *learner.Service
 	Progress   *progress.Service
 	Assessment *assessment.Service
+	Media      *media.Service
 }
 
 type tool struct {
@@ -121,6 +123,13 @@ type updateLessonResult struct {
 	Title        string           `json:"title"`
 	LessonStatus api.LessonStatus `json:"lessonStatus"`
 	PageURL      string           `json:"pageUrl,omitempty"`
+}
+type uploadImageArgs struct {
+	ProjectID  *uuid.UUID `json:"projectId,omitempty"`
+	Alt        string     `json:"alt"`
+	DataBase64 string     `json:"dataBase64,omitempty"`
+	SVG        string     `json:"svg,omitempty"`
+	MimeType   string     `json:"mimeType,omitempty"`
 }
 type quizArgs struct {
 	ItemID uuid.UUID `json:"itemId"`
@@ -233,7 +242,7 @@ func toolsFor(s *Service, svc Services) []tool {
 			func(ctx context.Context, u uuid.UUID, in markDoneArgs) (api.PlanTask, error) {
 				return svc.Plan.SetDone(ctx, u, in.TaskID, in.Done == nil || *in.Done)
 			}),
-		bind("update_lesson", "Edit or replace the Markdown content of an existing lesson task and mark it ready. Pass raw Markdown directly as `content` (do NOT double-encode or wrap in extra quotes). If the project is shared as a group, edits propagate to linked member copies.", write,
+		bind("update_lesson", "Edit or replace the Markdown content of an existing lesson task and mark it ready. Pass raw Markdown directly as `content` (do NOT double-encode or wrap in extra quotes). Supports images (`![caption](/api/media/...)`), standalone YouTube video links, standalone reference cards (`[Title](https://... \"short description\")`), callouts (`> [!TIP]`, `> [!WARNING]`, `> [!NOTE]`, `> [!IMPORTANT]`, `> [!EXAMPLE]`), and interactive fenced blocks (`quiz`, `reveal`, `steps`). If the project is shared as a group, edits propagate to linked member copies.", write,
 			object(schema{
 				"taskId":  idField,
 				"content": schema{"type": "string", "minLength": 1, "description": "Full updated lesson Markdown content."},
@@ -249,6 +258,26 @@ func toolsFor(s *Service, svc Services) []tool {
 					LessonStatus: detail.LessonStatus,
 					PageURL:      s.jobPageURL("lesson", detail.ProjectId.String(), detail.Id.String()),
 				}, nil
+			}),
+		bind("upload_lesson_image", "Upload a lightweight concept illustration or diagram image (PNG, JPEG, WebP — automatically resized to max 1280px and compressed to stay under 500 KB, raw input max 4 MB — or a safe static SVG diagram up to 200 KB) and get back a durable `/api/media/{id}` URL and ready-to-embed Markdown (`![alt](/api/media/{id})`). Keep images compact and optimized (prefer <=1280px wide, target under 250 KB, or lightweight SVG diagrams).", write,
+			object(schema{
+				"projectId":  idField,
+				"alt":        schema{"type": "string", "minLength": 1, "maxLength": 300, "description": "Short Persian caption / alt text describing the image."},
+				"dataBase64": schema{"type": "string", "description": "Base64-encoded PNG, JPEG, WebP, or SVG bytes (optional data: URI prefix allowed; target lightweight <=250 KB, max 500 KB stored). Provide either dataBase64 or svg."},
+				"svg":        schema{"type": "string", "description": "Clean static SVG markup for lightweight vector diagrams (max 200 KB; no scripts, event handlers, or external URLs). Provide either svg or dataBase64."},
+				"mimeType":   schema{"type": "string", "enum": []string{"image/png", "image/jpeg", "image/webp", "image/svg+xml"}, "description": "Optional MIME type hint; auto-detected from bytes when omitted."},
+			}, "alt"),
+			func(ctx context.Context, u uuid.UUID, in uploadImageArgs) (media.Uploaded, error) {
+				if svc.Media == nil {
+					return media.Uploaded{}, errors.New("media service unavailable")
+				}
+				return svc.Media.Upload(ctx, u, media.UploadInput{
+					ProjectID:  in.ProjectID,
+					Alt:        in.Alt,
+					DataBase64: in.DataBase64,
+					SVG:        in.SVG,
+					MimeType:   in.MimeType,
+				})
 			}),
 		bind("add_memory_item", "Save a learner-provided fact or preference.", write,
 			object(schema{"text": textField, "kind": schema{"type": "string", "enum": []string{"goal", "habit", "note", "preference", "strength", "weakness"}}, "projectId": idField}, "kind", "text"),
