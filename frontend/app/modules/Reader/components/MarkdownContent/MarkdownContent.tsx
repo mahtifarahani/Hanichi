@@ -7,6 +7,7 @@ import {cn} from 'tailwind-variants';
 
 import {rehypeBidi} from '../../utils/rehypeBidi';
 import {rehypeClozeHidden, rehypeClozeRevealed} from '../../utils/rehypeCloze';
+import {ChartBlock} from './ChartBlock';
 import {
   CalloutBox,
   type CalloutKind,
@@ -18,7 +19,14 @@ import {
   type ThemeTokens,
   YouTubeEmbed
 } from './InteractiveBlocks';
-import {parseQuizBlock, parseRevealBlock, parseStepsBlock, parseYouTubeUrl} from './interactiveParsers';
+import {
+  parseChartBlock,
+  parseQuizBlock,
+  parseRevealBlock,
+  parseStepsBlock,
+  parseYouTubeUrl
+} from './interactiveParsers';
+import {MermaidBlock} from './MermaidBlock';
 
 type HastNodeLike = {
   type?: string;
@@ -233,6 +241,13 @@ function createMarkdownComponents(readerMode: boolean): Components {
         if (fenced.lang === 'steps' || fenced.lang === 'walkthrough') {
           const parsed = parseStepsBlock(fenced.raw);
           if (parsed) return <InteractiveStepsBlock steps={parsed} tokens={tokens} />;
+        }
+        if (fenced.lang === 'mermaid' || fenced.lang === 'graph' || fenced.lang === 'diagram') {
+          if (fenced.raw.trim()) return <MermaidBlock code={fenced.raw} tokens={tokens} />;
+        }
+        if (fenced.lang === 'chart') {
+          const parsed = parseChartBlock(fenced.raw);
+          if (parsed) return <ChartBlock chart={parsed} tokens={tokens} />;
         }
       }
       return (

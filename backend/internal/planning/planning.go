@@ -68,6 +68,8 @@ const lessonRules = `Write a clear, deeply understandable, interactive Markdown 
 - Use stepTitle, stepSummary, and phaseTitle to stay within scope. Match the assessed level and learner profile.
 - MAKE IT INTERACTIVE using Hanichi's supported Markdown widgets where genuinely helpful:
   - Callout boxes: blockquotes starting with [!TIP], [!WARNING], [!NOTE], [!IMPORTANT], or [!EXAMPLE].
+  - Diagrams & graphs: use fenced ` + "```mermaid" + ` blocks (` + "`flowchart LR/TD`" + `, ` + "`sequenceDiagram`" + `, ` + "`stateDiagram-v2`" + `, ` + "`erDiagram`" + `) for architecture, request flows, state machines, and schemas. Avoid raw HTML tags inside Mermaid labels and quote labels containing parentheses or special characters.
+  - Interactive data charts: use fenced ` + "```chart" + ` JSON blocks (` + "`{\"type\":\"bar|line|area\",\"title\":\"...\",\"unit\":\"...\",\"labels\":[...],\"series\":[{\"name\":\"...\",\"values\":[...]}]}`" + `) for quantitative trade-offs, latency curves, or complexity comparisons.
   - Interactive step-by-step walkthroughs for flows/lifecycles using fenced ` + "```steps" + ` blocks (each step starts with ` + "`### Title`" + ` followed by a short explanation).
   - Inline comprehension check using a fenced ` + "```quiz" + ` block (` + "`question:`" + `, ` + "`options:`" + ` with ` + "`- `" + ` items, ` + "`answer:`" + ` 1-based index, ` + "`explanation:`" + `).
   - Click-to-reveal answer/hint cards using a fenced ` + "```reveal" + ` block (` + "`title:`" + ` on first line, then explanation body).

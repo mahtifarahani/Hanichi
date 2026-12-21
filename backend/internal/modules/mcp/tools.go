@@ -242,7 +242,7 @@ func toolsFor(s *Service, svc Services) []tool {
 			func(ctx context.Context, u uuid.UUID, in markDoneArgs) (api.PlanTask, error) {
 				return svc.Plan.SetDone(ctx, u, in.TaskID, in.Done == nil || *in.Done)
 			}),
-		bind("update_lesson", "Edit or replace the Markdown content of an existing lesson task and mark it ready. Pass raw Markdown directly as `content` (do NOT double-encode or wrap in extra quotes). Supports images (`![caption](/api/media/...)`), standalone YouTube video links, standalone reference cards (`[Title](https://... \"short description\")`), callouts (`> [!TIP]`, `> [!WARNING]`, `> [!NOTE]`, `> [!IMPORTANT]`, `> [!EXAMPLE]`), and interactive fenced blocks (`quiz`, `reveal`, `steps`). If the project is shared as a group, edits propagate to linked member copies.", write,
+		bind("update_lesson", "Edit or replace the Markdown content of an existing lesson task and mark it ready. Pass raw Markdown directly as `content` (do NOT double-encode or wrap in extra quotes). Supports images (`![caption](/api/media/...)`), Mermaid diagrams/graphs (fenced `mermaid` blocks), interactive data charts (fenced `chart` JSON blocks for bar/line/area), standalone YouTube video links, standalone reference cards (`[Title](https://... \"short description\")`), callouts (`> [!TIP]`, `> [!WARNING]`, `> [!NOTE]`, `> [!IMPORTANT]`, `> [!EXAMPLE]`), and interactive fenced blocks (`quiz`, `reveal`, `steps`). If the project is shared as a group, edits propagate to linked member copies.", write,
 			object(schema{
 				"taskId":  idField,
 				"content": schema{"type": "string", "minLength": 1, "description": "Full updated lesson Markdown content."},
