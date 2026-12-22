@@ -15,8 +15,8 @@
     "check": "tsc -b && oxlint && ravand check . && bonyad-ui doctor ."
   },
   "dependencies": {
-    "@bonyad/ravand": "0.7.0",
-    "@bonyad/ui": "0.7.0",
+    "@bonyad/ravand": "0.14.1",
+    "@bonyad/ui": "0.14.1",
     "@tabler/icons-react": "^3.55.0",
     "@tanstack/charts": "^1.5.1",
     "@tanstack/react-form": "^1.33.5",
@@ -31,8 +31,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@bonyad/ravand-mcp": "0.7.0",
-    "@bonyad/ui-mcp": "0.7.0",
+    "@bonyad/ravand-mcp": "0.14.1",
+    "@bonyad/ui-mcp": "0.14.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/router-plugin": "^1.170.1",
     "@types/node": "^26.6.12",

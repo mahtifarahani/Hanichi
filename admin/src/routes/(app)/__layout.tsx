@@ -12,13 +12,18 @@ export const Route = createFileRoute('/(app)')({
     guard()(ctx)
   },
   component: () => (
-    <MainLayout brand={<PanelBrand />} toolbar={<PanelToolbar />} />
+    <MainLayout
+      brand={<PanelBrand />}
+      toolbar={<PanelToolbar />}
+      bottomNavigation
+    />
   ),
   errorComponent: (props) => (
     <MainLayoutError
       {...props}
       brand={<PanelBrand />}
       toolbar={<PanelToolbar />}
+      bottomNavigation
     />
   ),
 })

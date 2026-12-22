@@ -21,6 +21,8 @@ import {
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query'
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 
+import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction/CompactCardAction'
+
 import {
   deleteGroupMutation,
   groupQuery,
@@ -76,7 +78,7 @@ export function GroupDetailPage() {
               <IconKey className="size-4" />
               کد عضویت
             </CardDescription>
-            <CardAction>
+            <CompactCardAction>
               <Button
                 type="button"
                 variant="outline"
@@ -88,7 +90,7 @@ export function GroupDetailPage() {
               >
                 <IconRefresh />
               </Button>
-            </CardAction>
+            </CompactCardAction>
             <CardTitle>
               <span dir="ltr" className="inline-block font-mono text-lg">
                 {group.code}

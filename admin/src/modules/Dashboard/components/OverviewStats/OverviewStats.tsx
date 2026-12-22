@@ -2,7 +2,6 @@ import { useCan } from '@bonyad/ravand/router'
 import { Badge } from '@bonyad/ui/badge'
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -23,6 +22,7 @@ import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import type { AdminOverview } from '@/modules/API/types'
+import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction/CompactCardAction'
 
 function formatStorageParts(bytes: number) {
   const megabytes = bytes / 1024 ** 2
@@ -131,7 +131,7 @@ function KpiCard({
           )}
           {badge && <Badge variant={badge.variant}>{badge.label}</Badge>}
         </div>
-        <CardAction>
+        <CompactCardAction>
           <span
             className={
               tone === 'destructive'
@@ -141,7 +141,7 @@ function KpiCard({
           >
             <Icon aria-hidden="true" className="size-5" />
           </span>
-        </CardAction>
+        </CompactCardAction>
       </CardHeader>
 
       <CardContent className="flex flex-1 flex-col justify-end gap-3 pt-1">

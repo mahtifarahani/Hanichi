@@ -13,6 +13,9 @@ export const router = createRouter({
   basepath: '/admin',
   context: { queryClient, auth: panelAuth },
   defaultPreloadStaleTime: 0,
+  // The page scrolls inside `MainLayout`, not in the window.
+  scrollRestoration: true,
+  scrollToTopSelectors: ['[data-slot="main-content"]'],
   defaultPendingComponent: PendingPage,
   defaultErrorComponent: ErrorPage,
   defaultNotFoundComponent: NotFoundPage,

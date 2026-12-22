@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@bonyad/ravand':
-        specifier: 0.7.0
-        version: 0.7.0(@bonyad/ui@0.7.0(@date-fns/tz@1.5.0)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5))(@tabler/icons-react@3.61.0(react@19.3.1))(@tanstack/react-form@1.33.6(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-hotkeys@1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@tanstack/react-router@1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-table@9.3.3(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sonner@2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(zod@4.6.7)
+        specifier: 0.14.1
+        version: 0.14.1(@bonyad/ui@0.14.1(@date-fns/tz@1.5.0)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5))(@tabler/icons-react@3.61.0(react@19.3.1))(@tanstack/react-form@1.33.6(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-hotkeys@1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@tanstack/react-router@1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-table@9.3.3(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sonner@2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(zod@4.6.7)
       '@bonyad/ui':
-        specifier: 0.7.0
-        version: 0.7.0(@date-fns/tz@1.5.0)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: 0.14.1
+        version: 0.14.1(@date-fns/tz@1.5.0)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@tabler/icons-react':
         specifier: ^3.55.0
         version: 3.61.0(react@19.3.1)
@@ -52,11 +52,11 @@ importers:
         version: 4.6.7
     devDependencies:
       '@bonyad/ravand-mcp':
-        specifier: 0.7.0
-        version: 0.7.0
+        specifier: 0.14.1
+        version: 0.14.1
       '@bonyad/ui-mcp':
-        specifier: 0.7.0
-        version: 0.7.0
+        specifier: 0.14.1
+        version: 0.14.1
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0))
@@ -251,16 +251,16 @@ packages:
       '@types/react':
         optional: true
 
-  '@bonyad/ravand-mcp@0.7.0':
-    resolution: {integrity: sha512-ZLNHu3B+LywZWzxiCAvGEQDsqC4rPGBfZ/2t8osvpV+hqkrbkQJnfHPwOYZYD9DN775v7cHgNplcxbkfy0hFNg==}
+  '@bonyad/ravand-mcp@0.14.1':
+    resolution: {integrity: sha512-EPaiYNrglIieC6LIad9ii2F/PqtfySyh4ATBfctoHho7WUUMzIW7IiCHq1BjKUDdjSSxkT1H9K2+fveclt+y0g==}
     engines: {node: '>=22.0.0'}
     hasBin: true
 
-  '@bonyad/ravand@0.7.0':
-    resolution: {integrity: sha512-JWNEx43MuY4H+e6M/4QY5RBSE+01z/K4knC+dxdK3NTswEjf8NIxZ6olqmsJuNbfXgedMosHxbsuV4SluXFTDw==}
+  '@bonyad/ravand@0.14.1':
+    resolution: {integrity: sha512-k+0n7PdzwNB8G5oAe5m3mrtFkD5aFqJo04s9rhwVaBuqS6ENRMBFlpQqenGp79D7wlO5L8cGn7xsWHMFPYt92w==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
-      '@bonyad/ui': 0.7.0
+      '@bonyad/ui': 0.14.1
       '@tabler/icons-react': ^3.55.0
       '@tanstack/react-form': ^1.33.5
       '@tanstack/react-hotkeys': ^1.1.0
@@ -272,13 +272,13 @@ packages:
       sonner: ^2.0.8
       zod: ^4.6.7
 
-  '@bonyad/ui-mcp@0.7.0':
-    resolution: {integrity: sha512-JQKIvQfDu7vfahEyY9hiLKt354YMmBiYpL500PHz+RbIZkyXiIq/hfUo5fEZXRIjBM64chc/hDJzlx1NvKH0Hg==}
+  '@bonyad/ui-mcp@0.14.1':
+    resolution: {integrity: sha512-WVOaHpROGqfLgffrKZYL6Rfv0t9ig+uaYa9H5Xy1mEX6aDT1QfXfPkt3Je7Ml4BN1Dp4gaARJOjffPYX/9soeQ==}
     engines: {node: '>=22.0.0'}
     hasBin: true
 
-  '@bonyad/ui@0.7.0':
-    resolution: {integrity: sha512-cEoTWdNvEROhRS90B8C+K0jNqk0eIH8AvQCj7FEAGqVzkLoByrX4aL2wCF8c5d4X4j0oxpoqt3UTlBLMZONndA==}
+  '@bonyad/ui@0.14.1':
+    resolution: {integrity: sha512-u2JARUYE16LOfi/vRSh1EOV+NVrwMjeg9drFsebGOvvgALK/cFBdIPz6gI7MJNZQKgW/fJErHYYeiyO6fIe+Gg==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       react: ^19.0.0
@@ -3181,7 +3181,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.4
 
-  '@bonyad/ravand-mcp@0.7.0':
+  '@bonyad/ravand-mcp@0.14.1':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.3(zod@4.6.7)
       zod: 4.6.7
@@ -3189,9 +3189,9 @@ snapshots:
       - '@cfworker/json-schema'
       - supports-color
 
-  '@bonyad/ravand@0.7.0(@bonyad/ui@0.7.0(@date-fns/tz@1.5.0)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5))(@tabler/icons-react@3.61.0(react@19.3.1))(@tanstack/react-form@1.33.6(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-hotkeys@1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@tanstack/react-router@1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-table@9.3.3(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sonner@2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(zod@4.6.7)':
+  '@bonyad/ravand@0.14.1(@bonyad/ui@0.14.1(@date-fns/tz@1.5.0)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5))(@tabler/icons-react@3.61.0(react@19.3.1))(@tanstack/react-form@1.33.6(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-hotkeys@1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-query@5.108.9(@types/react@19.3.4)(react@19.3.1))(@tanstack/react-router@1.171.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/react-table@9.3.3(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sonner@2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(zod@4.6.7)':
     dependencies:
-      '@bonyad/ui': 0.7.0(@date-fns/tz@1.5.0)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+      '@bonyad/ui': 0.14.1(@date-fns/tz@1.5.0)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
       '@ebay/nice-modal-react': 1.2.13(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tabler/icons-react': 3.61.0(react@19.3.1)
       '@tanstack/react-form': 1.33.6(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -3206,7 +3206,7 @@ snapshots:
       tailwind-variants: 4.1.0
       zod: 4.6.7
 
-  '@bonyad/ui-mcp@0.7.0':
+  '@bonyad/ui-mcp@0.14.1':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.3(zod@4.6.7)
       zod: 4.6.7
@@ -3214,7 +3214,7 @@ snapshots:
       - '@cfworker/json-schema'
       - supports-color
 
-  '@bonyad/ui@0.7.0(@date-fns/tz@1.5.0)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
+  '@bonyad/ui@0.14.1(@date-fns/tz@1.5.0)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@base-ui/react': 1.10.0(@date-fns/tz@1.5.0)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@daypicker/persian': 10.0.2(@types/react@19.3.4)(react@19.3.1)

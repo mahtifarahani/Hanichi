@@ -3,7 +3,6 @@ import { Badge } from '@bonyad/ui/badge'
 import { Button } from '@bonyad/ui/button'
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -15,6 +14,7 @@ import { IconAlertTriangle, IconRefresh } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 
 import type { AdminAiTierConfig } from '@/modules/API/types'
+import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction/CompactCardAction'
 
 import { aiConfigQuery } from '../../api'
 import { AI_TIER_LABELS, AI_TIERS } from '../../constants'
@@ -38,11 +38,11 @@ function TierCard({ tier }: { tier: AdminAiTierConfig }) {
         <CardDescription>
           پیش‌فرض سرور برای سطح «{AI_TIER_LABELS[tier.tier]}»
         </CardDescription>
-        <CardAction>
+        <CompactCardAction>
           <Badge variant={tier.configured ? 'default' : 'outline'}>
             {tier.configured ? 'پیکربندی‌شده' : 'پیکربندی‌نشده'}
           </Badge>
-        </CardAction>
+        </CompactCardAction>
       </CardHeader>
       <CardContent>
         <dl className="flex flex-col gap-2">
