@@ -1,7 +1,6 @@
 import { Badge } from '@bonyad/ui/badge'
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -23,6 +22,7 @@ import {
 import type { ReactNode } from 'react'
 
 import type { AdminSystemHealth } from '@/modules/API/types'
+import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction/CompactCardAction'
 
 import { formatBytes } from '../../format'
 
@@ -71,7 +71,7 @@ function CardHeading({
         {title}
       </CardTitle>
       <CardDescription>{description}</CardDescription>
-      <CardAction>{badge}</CardAction>
+      <CompactCardAction>{badge}</CompactCardAction>
     </CardHeader>
   )
 }

@@ -5,7 +5,6 @@ import { Badge } from '@bonyad/ui/badge'
 import { Button } from '@bonyad/ui/button'
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -23,6 +22,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query'
 
 import type { AdminQueueItem, AdminQueueStats } from '@/modules/API/types'
+import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction/CompactCardAction'
 
 import { jobsStatsQuery, pauseQueue, queuesQuery, resumeQueue } from '../../api'
 import { QUEUE_COUNT_LABELS } from '../../constants'
@@ -81,11 +81,11 @@ function QueueCard({
             ? `آخرین ضربان: ${formatRelative(view.queue.updatedAt)}`
             : 'هنوز ضربانی از کارگر ثبت نشده است'}
         </CardDescription>
-        <CardAction>
+        <CompactCardAction>
           <Badge variant={paused ? 'destructive' : 'default'}>
             {paused ? 'متوقف' : 'فعال'}
           </Badge>
-        </CardAction>
+        </CompactCardAction>
       </CardHeader>
       <CardContent>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">

@@ -1,7 +1,6 @@
 import { useCan } from '@bonyad/ravand/router'
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
@@ -21,6 +20,7 @@ import { IconChevronLeft, IconSparkles } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 
 import type { AdminOverview, AiTier } from '@/modules/API/types'
+import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction/CompactCardAction'
 
 const tiers: { id: AiTier; label: string; dotClass: string }[] = [
   { id: 'strong', label: 'قوی', dotClass: 'bg-primary' },
@@ -44,11 +44,11 @@ export function AiToday({ usage }: { usage: AdminOverview['aiToday'] }) {
       <CardHeader>
         <CardTitle>مصرف امروز هوش مصنوعی</CardTitle>
         <CardDescription>درخواست‌ها و توکن‌ها به تفکیک سطح مدل</CardDescription>
-        <CardAction>
+        <CompactCardAction>
           <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <IconSparkles aria-hidden="true" className="size-5" />
           </span>
-        </CardAction>
+        </CompactCardAction>
       </CardHeader>
       <CardContent className="flex-1 space-y-4">
         <dl className="grid grid-cols-3 gap-2">

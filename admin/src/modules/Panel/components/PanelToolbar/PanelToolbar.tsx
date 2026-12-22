@@ -41,7 +41,7 @@ export function PanelToolbar() {
   }
 
   return (
-    <div className="flex flex-1 items-center justify-end gap-2">
+    <div className="flex min-w-0 flex-1 items-center justify-end gap-1 sm:gap-2">
       <CommandPalette>
         {(run) => (
           <CommandGroup heading="عملیات سریع پنل">
@@ -88,6 +88,7 @@ export function PanelToolbar() {
       <Button
         variant="ghost"
         size="sm"
+        className="max-[359px]:hidden"
         nativeButton={false}
         render={<a href={appHomeUrl} aria-label="بازگشت به هنی‌چی" />}
       >
@@ -102,13 +103,17 @@ export function PanelToolbar() {
           <span className="hidden text-sm font-medium text-foreground md:inline">
             {me.name}
           </span>
-          <Badge variant={ADMIN_ROLE_VARIANTS[me.role]}>
+          <Badge
+            variant={ADMIN_ROLE_VARIANTS[me.role]}
+            className="hidden sm:inline-flex"
+          >
             {ADMIN_ROLE_LABELS[me.role]}
           </Badge>
           <Button
             type="button"
             variant="outline"
             size="sm"
+            aria-label="خروج"
             disabled={logoutMutation.isPending}
             onClick={() => {
               void handleLogout()
