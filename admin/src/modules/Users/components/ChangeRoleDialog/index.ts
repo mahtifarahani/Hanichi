@@ -1,0 +1,1 @@
+export { ChangeRoleDialog } from './ChangeRoleDialog'

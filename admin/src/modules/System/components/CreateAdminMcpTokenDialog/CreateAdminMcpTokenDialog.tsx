@@ -11,7 +11,7 @@ import { useMutation } from '@tanstack/react-query'
 import { createAdminMcpToken } from '../../api'
 import { ADMIN_MCP_SCOPE_META, ADMIN_MCP_SCOPES } from '../../constants'
 import { adminMcpTokenFormSchema, emptyAdminMcpTokenForm } from '../../schemas'
-import { AdminMcpSecretDialog } from '../AdminMcpSecretDialog/AdminMcpSecretDialog'
+import { AdminMcpSecretDialog } from '../AdminMcpSecretDialog'
 
 /** Name + scopes for a new Admin MCP token; on success shows its secret once. */
 export const CreateAdminMcpTokenDialog = createModal(() => {

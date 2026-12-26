@@ -2,7 +2,7 @@ import { tableSearchMiddlewares } from '@bonyad/ravand/table'
 import { IconUsers } from '@tabler/icons-react'
 import { createFileRoute } from '@tanstack/react-router'
 
-import { UsersListPage } from '@/modules/Users/ListPage'
+import { UsersPage } from '@/modules/Users/Page'
 import { usersSearch } from '@/modules/Users/schemas'
 
 export const Route = createFileRoute('/(app)/users/')({
@@ -15,5 +15,5 @@ export const Route = createFileRoute('/(app)/users/')({
   },
   validateSearch: usersSearch,
   search: { middlewares: tableSearchMiddlewares(usersSearch) },
-  component: UsersListPage,
+  component: UsersPage,
 })

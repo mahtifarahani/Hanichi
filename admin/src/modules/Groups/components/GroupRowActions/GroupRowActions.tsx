@@ -1,5 +1,5 @@
 import { showConfirm, showModal } from '@bonyad/ravand/dialog'
-import { Button, buttonVariants } from '@bonyad/ui/button'
+import { RowAction } from '@bonyad/ravand/table'
 import { IconEye, IconKey, IconPencil, IconTrash } from '@tabler/icons-react'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -7,7 +7,7 @@ import { Link } from '@tanstack/react-router'
 import type { AdminGroupSummary } from '@/modules/API/types'
 
 import { deleteGroupMutation, regenerateGroupCodeMutation } from '../../api'
-import { EditGroupDialog } from '../EditGroupDialog/EditGroupDialog'
+import { EditGroupDialog } from '../EditGroupDialog'
 
 export interface GroupRowActionsProps {
   group: AdminGroupSummary
@@ -39,23 +39,16 @@ export function GroupRowActions({ group }: GroupRowActionsProps) {
   }
 
   return (
-    <div className="flex items-center justify-end gap-1">
-      <Link
-        to="/groups/$teamId"
-        params={{ teamId: group.id }}
-        className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
-        aria-label={`مشاهده ${group.name}`}
-        title="مشاهده جزئیات"
+    <>
+      <RowAction
+        label={`مشاهده ${group.name}`}
+        render={<Link to="/groups/$teamId" params={{ teamId: group.id }} />}
       >
         <IconEye />
-      </Link>
+      </RowAction>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`ویرایش ${group.name}`}
-        title="ویرایش گروه"
+      <RowAction
+        label={`ویرایش ${group.name}`}
         onClick={() =>
           void showModal(EditGroupDialog, {
             teamId: group.id,
@@ -64,31 +57,24 @@ export function GroupRowActions({ group }: GroupRowActionsProps) {
         }
       >
         <IconPencil />
-      </Button>
+      </RowAction>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`تولید کد جدید برای ${group.name}`}
-        title="تولید کد عضویت جدید"
+      <RowAction
+        label={`تولید کد جدید برای ${group.name}`}
         disabled={regenerateCode.isPending}
         onClick={() => void handleRegenerateCode()}
       >
         <IconKey />
-      </Button>
+      </RowAction>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`حذف ${group.name}`}
-        title="حذف گروه"
+      <RowAction
+        color="destructive"
+        label={`حذف ${group.name}`}
         disabled={deleteGroup.isPending}
         onClick={() => void handleDelete()}
       >
-        <IconTrash className="text-destructive" />
-      </Button>
-    </div>
+        <IconTrash />
+      </RowAction>
+    </>
   )
 }

@@ -1,9 +1,9 @@
-import { createAppColumnHelper } from '@bonyad/ravand/table'
+import { actionsColumn, createAppColumnHelper } from '@bonyad/ravand/table'
 import { Badge } from '@bonyad/ui/badge'
 
 import type { AdminAuditLogItem } from '@/modules/API/types'
 
-import { AuditDetailsButton } from '../AuditDetailsButton/AuditDetailsButton'
+import { AuditDetailsButton } from '../AuditDetailsButton'
 
 const col = createAppColumnHelper<AdminAuditLogItem>()
 
@@ -47,10 +47,7 @@ export const auditLogColumns = col.columns([
     header: 'IP',
     cell: ({ cell }) => <cell.LtrCell />,
   }),
-  col.display({
-    id: 'actions',
-    header: () => <span className="sr-only">جزئیات</span>,
-    enableHiding: false,
-    cell: ({ row }) => <AuditDetailsButton log={row.original} />,
+  actionsColumn<AdminAuditLogItem>((row) => <AuditDetailsButton log={row} />, {
+    label: 'جزئیات',
   }),
 ])

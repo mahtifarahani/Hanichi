@@ -22,7 +22,7 @@ import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import type { AdminOverview } from '@/modules/API/types'
-import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction/CompactCardAction'
+import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction'
 
 function formatStorageParts(bytes: number) {
   const megabytes = bytes / 1024 ** 2

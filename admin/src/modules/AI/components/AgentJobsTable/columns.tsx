@@ -1,4 +1,4 @@
-import { createAppColumnHelper } from '@bonyad/ravand/table'
+import { actionsColumn, createAppColumnHelper } from '@bonyad/ravand/table'
 
 import type { AdminAgentJobItem } from '@/modules/API/types'
 
@@ -8,7 +8,7 @@ import {
   AI_TIER_LABELS,
   AI_TIER_VARIANTS,
 } from '../../constants'
-import { AgentJobRowActions } from '../AgentJobRowActions/AgentJobRowActions'
+import { AgentJobRowActions } from '../AgentJobRowActions'
 
 const col = createAppColumnHelper<AdminAgentJobItem>()
 
@@ -48,10 +48,5 @@ export const agentJobColumns = col.columns([
     header: 'برداشته‌شده',
     cell: ({ cell }) => <cell.DateCell withTime />,
   }),
-  col.display({
-    id: 'actions',
-    header: () => <span className="sr-only">عملیات</span>,
-    enableHiding: false,
-    cell: ({ row }) => <AgentJobRowActions job={row.original} />,
-  }),
+  actionsColumn<AdminAgentJobItem>((row) => <AgentJobRowActions job={row} />),
 ])

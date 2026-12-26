@@ -1,5 +1,5 @@
 import { ConfirmButton } from '@bonyad/ravand/dialog'
-import { createAppColumnHelper } from '@bonyad/ravand/table'
+import { actionsColumn, createAppColumnHelper } from '@bonyad/ravand/table'
 import { useMutation } from '@tanstack/react-query'
 
 import type { AdminUserSession } from '@/modules/API/types'
@@ -34,14 +34,9 @@ export function sessionColumns(userId: string) {
       header: 'پایان اعتبار',
       cell: ({ cell }) => <cell.DateCell withTime />,
     }),
-    col.display({
-      id: 'actions',
-      header: () => <span className="sr-only">عملیات</span>,
-      enableHiding: false,
-      cell: ({ row }) => (
-        <RevokeSessionButton userId={userId} session={row.original} />
-      ),
-    }),
+    actionsColumn<AdminUserSession>((row) => (
+      <RevokeSessionButton userId={userId} session={row} />
+    )),
   ])
 }
 

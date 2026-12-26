@@ -22,9 +22,9 @@ import type { AdminUserSummary } from '@/modules/API/types'
 import { useAdminSession } from '@/modules/Panel/auth'
 
 import { unsuspendUserMutation } from '../../api'
-import { ChangeRoleDialog } from '../ChangeRoleDialog/ChangeRoleDialog'
-import { DeleteUserDialog } from '../DeleteUserDialog/DeleteUserDialog'
-import { SuspendUserDialog } from '../SuspendUserDialog/SuspendUserDialog'
+import { ChangeRoleDialog } from '../ChangeRoleDialog'
+import { DeleteUserDialog } from '../DeleteUserDialog'
+import { SuspendUserDialog } from '../SuspendUserDialog'
 
 export function UserActions({
   user,

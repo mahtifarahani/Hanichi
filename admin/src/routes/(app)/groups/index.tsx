@@ -2,7 +2,7 @@ import { tableSearchMiddlewares } from '@bonyad/ravand/table'
 import { IconUsersGroup } from '@tabler/icons-react'
 import { createFileRoute } from '@tanstack/react-router'
 
-import { GroupsListPage } from '@/modules/Groups/ListPage'
+import { GroupsPage } from '@/modules/Groups/Page'
 import { groupsSearch } from '@/modules/Groups/schemas'
 
 export const Route = createFileRoute('/(app)/groups/')({
@@ -15,5 +15,5 @@ export const Route = createFileRoute('/(app)/groups/')({
   },
   validateSearch: groupsSearch,
   search: { middlewares: tableSearchMiddlewares(groupsSearch) },
-  component: GroupsListPage,
+  component: GroupsPage,
 })

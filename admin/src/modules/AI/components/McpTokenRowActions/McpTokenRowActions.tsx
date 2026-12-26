@@ -22,17 +22,15 @@ export function McpTokenRowActions({ token }: { token: AdminMcpTokenItem }) {
   }
 
   return (
-    <div className="flex justify-end">
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        disabled={revoke.isPending}
-        onClick={() => void handleRevoke()}
-      >
-        <IconKeyOff data-icon="inline-start" />
-        ابطال
-      </Button>
-    </div>
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      disabled={revoke.isPending}
+      onClick={() => void handleRevoke()}
+    >
+      <IconKeyOff data-icon="inline-start" />
+      ابطال
+    </Button>
   )
 }

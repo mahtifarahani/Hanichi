@@ -14,7 +14,7 @@ import { IconAlertTriangle, IconRefresh } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 
 import type { AdminAiTierConfig } from '@/modules/API/types'
-import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction/CompactCardAction'
+import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction'
 
 import { aiConfigQuery } from '../../api'
 import { AI_TIER_LABELS, AI_TIERS } from '../../constants'

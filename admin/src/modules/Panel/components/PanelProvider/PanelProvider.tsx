@@ -30,6 +30,7 @@ export function PanelProvider({ children }: { children: ReactNode }) {
   return (
     <RavandProvider
       errors={errors}
+      locale="fa-IR"
       dir="rtl"
       hotkeys={{
         suspendCharacterKeys,

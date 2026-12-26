@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { SystemHealthPage } from '@/modules/System/HealthPage'
+import { SystemHealthPage } from '@/modules/System/modules/Health/Page'
 
 export const Route = createFileRoute('/(app)/system/')({
   staticData: {
