@@ -20,7 +20,7 @@ import { IconChevronLeft, IconSparkles } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 
 import type { AdminOverview, AiTier } from '@/modules/API/types'
-import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction/CompactCardAction'
+import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction'
 
 const tiers: { id: AiTier; label: string; dotClass: string }[] = [
   { id: 'strong', label: 'قوی', dotClass: 'bg-primary' },

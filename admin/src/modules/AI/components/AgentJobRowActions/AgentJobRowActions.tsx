@@ -24,17 +24,15 @@ export function AgentJobRowActions({ job }: { job: AdminAgentJobItem }) {
   }
 
   return (
-    <div className="flex justify-end">
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        disabled={expire.isPending}
-        onClick={() => void handleExpire()}
-      >
-        <IconClockX data-icon="inline-start" />
-        انقضا
-      </Button>
-    </div>
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      disabled={expire.isPending}
+      onClick={() => void handleExpire()}
+    >
+      <IconClockX data-icon="inline-start" />
+      انقضا
+    </Button>
   )
 }

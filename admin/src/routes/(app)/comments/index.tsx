@@ -2,7 +2,7 @@ import { tableSearchMiddlewares } from '@bonyad/ravand/table'
 import { IconMessageReport } from '@tabler/icons-react'
 import { createFileRoute } from '@tanstack/react-router'
 
-import { CommentsListPage } from '@/modules/Comments/ListPage'
+import { CommentsPage } from '@/modules/Comments/Page'
 import { commentsSearch } from '@/modules/Comments/schemas'
 
 export const Route = createFileRoute('/(app)/comments/')({
@@ -15,5 +15,5 @@ export const Route = createFileRoute('/(app)/comments/')({
   },
   validateSearch: commentsSearch,
   search: { middlewares: tableSearchMiddlewares(commentsSearch) },
-  component: CommentsListPage,
+  component: CommentsPage,
 })

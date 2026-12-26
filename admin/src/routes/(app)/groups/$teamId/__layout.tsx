@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { groupQuery } from '@/modules/Groups/api'
-import { GroupTabs } from '@/modules/Groups/components/GroupTabs/GroupTabs'
+import { GroupTabs } from '@/modules/Groups/components/GroupTabs'
 
 export const Route = createFileRoute('/(app)/groups/$teamId')({
   staticData: {

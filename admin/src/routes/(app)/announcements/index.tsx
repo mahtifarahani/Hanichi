@@ -2,7 +2,7 @@ import { tableSearchMiddlewares } from '@bonyad/ravand/table'
 import { IconSpeakerphone } from '@tabler/icons-react'
 import { createFileRoute } from '@tanstack/react-router'
 
-import { AnnouncementsListPage } from '@/modules/Announcements/ListPage'
+import { AnnouncementsPage } from '@/modules/Announcements/Page'
 import { announcementsSearch } from '@/modules/Announcements/schemas'
 
 export const Route = createFileRoute('/(app)/announcements/')({
@@ -15,5 +15,5 @@ export const Route = createFileRoute('/(app)/announcements/')({
   },
   validateSearch: announcementsSearch,
   search: { middlewares: tableSearchMiddlewares(announcementsSearch) },
-  component: AnnouncementsListPage,
+  component: AnnouncementsPage,
 })

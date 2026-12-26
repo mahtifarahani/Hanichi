@@ -14,8 +14,8 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 
-import { CreateAnnouncementDialog } from '@/modules/Announcements/components/CreateAnnouncementDialog/CreateAnnouncementDialog'
-import { CreateAdminMcpTokenDialog } from '@/modules/System/components/CreateAdminMcpTokenDialog/CreateAdminMcpTokenDialog'
+import { CreateAnnouncementDialog } from '@/modules/Announcements/components/CreateAnnouncementDialog'
+import { CreateAdminMcpTokenDialog } from '@/modules/System/components/CreateAdminMcpTokenDialog'
 
 import { adminMeQueryKey, logoutMutationOptions } from '../../api'
 import { clearAdminSession, useAdminSession } from '../../auth'

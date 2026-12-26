@@ -1,12 +1,12 @@
 import { showConfirm, showModal } from '@bonyad/ravand/dialog'
-import { Button } from '@bonyad/ui/button'
+import { RowAction } from '@bonyad/ravand/table'
 import { IconEye, IconRestore, IconTrash } from '@tabler/icons-react'
 import { useMutation } from '@tanstack/react-query'
 
 import type { AdminCommentItem } from '@/modules/API/types'
 
 import { restoreCommentMutation, softDeleteCommentMutation } from '../../api'
-import { CommentDetailDialog } from '../CommentDetailDialog/CommentDetailDialog'
+import { CommentDetailDialog } from '../CommentDetailDialog'
 
 export interface CommentRowActionsProps {
   comment: AdminCommentItem
@@ -40,43 +40,32 @@ export function CommentRowActions({ comment }: CommentRowActionsProps) {
   }
 
   return (
-    <div className="flex items-center justify-end gap-1">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label="مشاهده متن کامل دیدگاه"
-        title="مشاهده متن کامل"
+    <>
+      <RowAction
+        label="مشاهده متن کامل دیدگاه"
         onClick={() => void showModal(CommentDetailDialog, { comment })}
       >
         <IconEye />
-      </Button>
+      </RowAction>
 
       {isDeleted ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="بازیابی دیدگاه"
-          title="بازیابی دیدگاه"
+        <RowAction
+          label="بازیابی دیدگاه"
           disabled={restore.isPending}
           onClick={() => void handleRestore()}
         >
           <IconRestore />
-        </Button>
+        </RowAction>
       ) : (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="حذف دیدگاه"
-          title="حذف دیدگاه"
+        <RowAction
+          color="destructive"
+          label="حذف دیدگاه"
           disabled={softDelete.isPending}
           onClick={() => void handleSoftDelete()}
         >
-          <IconTrash className="text-destructive" />
-        </Button>
+          <IconTrash />
+        </RowAction>
       )}
-    </div>
+    </>
   )
 }

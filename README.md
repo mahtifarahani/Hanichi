@@ -96,7 +96,7 @@ Turn any step into a two-voice Persian conversation — a host and a guest with 
 Original avatars, a bio, a public handle (`/u/handle`), and control over whether your badges, streak, heatmap and projects are visible.
 
 ### 🛡️ Admin panel & Admin MCP
-- Built in [`admin/`](admin/) with `@bonyad/ui` and `@bonyad/ravand` (`v0.14.1`), with a mobile bottom navigation, served at `/admin/` behind role-based access control (`moderator`, `admin`, `super_admin`), CSRF origin checks, login throttling, and an append-only audit log.
+- Built in [`admin/`](admin/) with `@bonyad/ui` and `@bonyad/ravand` (`v1.0.0`), with a mobile bottom navigation, served at `/admin/` behind role-based access control (`moderator`, `admin`, `super_admin`), CSRF origin checks, login throttling, and an append-only audit log.
 - **Full operations suite**: KPI & timeseries dashboards (`@tanstack/charts`), user/session/suspension management, project & source retry queue, group & comment moderation, AI usage & River background job controls, broadcast announcements, and system health.
 - **Keyboard-first UX**: built-in `⌘K`/`Ctrl+K` command palette, `G` + key page navigation (`G D`, `G U`, `G P`, …), `?` shortcuts overlay, table navigation (`/` search, `J`/`K`/`X`/`Enter`), and `⌘S` form submission powered by `@tanstack/react-hotkeys`.
 - **Dedicated Admin MCP server** at `/mcp/admin` (Streamable HTTP JSON-RPC 2.0): exposes 24 admin tools and 2 resources (`hanichi-admin://overview`, `hanichi-admin://health`) using isolated, scoped `hca_` tokens (`read`, `moderate`, `ops`, `write`) with live role/suspension checks and full audit logging — plus copy-paste client setup snippets for Claude Code, Codex, Antigravity, and Cursor in the panel.

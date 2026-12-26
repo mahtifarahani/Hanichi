@@ -1,6 +1,6 @@
 import { showConfirm } from '@bonyad/ravand/dialog'
 import { useCan } from '@bonyad/ravand/router'
-import { Button } from '@bonyad/ui/button'
+import { RowAction } from '@bonyad/ravand/table'
 import { toPersianDigits } from '@bonyad/ui/lib/persian'
 import {
   IconPlayerStop,
@@ -56,46 +56,34 @@ export function JobRowActions({ job }: { job: AdminJobItem }) {
   }
 
   return (
-    <div className="flex justify-end gap-1">
+    <>
       {canRetryJob(job.state) && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`اجرای دوباره ${label}`}
-          title="اجرای دوباره"
+        <RowAction
+          label={`اجرای دوباره ${label}`}
           disabled={busy}
           onClick={() => void handleRetry()}
         >
           <IconRotateClockwise />
-        </Button>
+        </RowAction>
       )}
       {canCancelJob(job.state) && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`لغو ${label}`}
-          title="لغو"
+        <RowAction
+          label={`لغو ${label}`}
           disabled={busy}
           onClick={() => void handleCancel()}
         >
           <IconPlayerStop />
-        </Button>
+        </RowAction>
       )}
       {canDeleteJob(job.state) && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`حذف ${label}`}
-          title="حذف"
+        <RowAction
+          label={`حذف ${label}`}
           disabled={busy}
           onClick={() => void handleDelete()}
         >
           <IconTrash />
-        </Button>
+        </RowAction>
       )}
-    </div>
+    </>
   )
 }

@@ -1,13 +1,13 @@
 import { showModal } from '@bonyad/ravand/dialog'
-import { createAppColumnHelper } from '@bonyad/ravand/table'
+import { actionsColumn, createAppColumnHelper } from '@bonyad/ravand/table'
 import { Badge } from '@bonyad/ui/badge'
 import { IconCheck } from '@tabler/icons-react'
 
 import type { AdminCommentItem } from '@/modules/API/types'
 
 import { COMMENT_KIND_LABELS, COMMENT_KIND_VARIANTS } from '../../constants'
-import { CommentDetailDialog } from '../CommentDetailDialog/CommentDetailDialog'
-import { CommentRowActions } from '../CommentRowActions/CommentRowActions'
+import { CommentDetailDialog } from '../CommentDetailDialog'
+import { CommentRowActions } from '../CommentRowActions'
 
 const col = createAppColumnHelper<AdminCommentItem>()
 
@@ -89,10 +89,5 @@ export const commentColumns = col.columns([
     header: 'تاریخ ثبت',
     cell: ({ cell }) => <cell.DateCell withTime />,
   }),
-  col.display({
-    id: 'actions',
-    header: () => <span className="sr-only">عملیات</span>,
-    enableHiding: false,
-    cell: ({ row }) => <CommentRowActions comment={row.original} />,
-  }),
+  actionsColumn<AdminCommentItem>((row) => <CommentRowActions comment={row} />),
 ])

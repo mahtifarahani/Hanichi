@@ -1,0 +1,1 @@
+export { AiTierCards } from './AiTierCards'

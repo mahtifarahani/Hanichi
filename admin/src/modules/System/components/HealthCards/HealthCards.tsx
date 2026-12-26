@@ -22,7 +22,7 @@ import {
 import type { ReactNode } from 'react'
 
 import type { AdminSystemHealth } from '@/modules/API/types'
-import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction/CompactCardAction'
+import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction'
 
 import { formatBytes } from '../../format'
 

@@ -5,7 +5,7 @@ import {
   ADMIN_MCP_TOKEN_PLACEHOLDER,
 } from '../../constants'
 import { absoluteMcpUrl } from '../../format'
-import { CopyButton } from '../CopyButton/CopyButton'
+import { CopyButton } from '../CopyButton'
 
 interface ClientSnippet {
   id: string

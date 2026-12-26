@@ -1,7 +1,7 @@
 import { IconLayoutDashboard } from '@tabler/icons-react'
 import { createFileRoute } from '@tanstack/react-router'
 
-import { DashboardOverviewPage } from '@/modules/Dashboard/OverviewPage'
+import { DashboardOverviewPage } from '@/modules/Dashboard/modules/Overview/Page'
 
 export const Route = createFileRoute('/(app)/')({
   staticData: {

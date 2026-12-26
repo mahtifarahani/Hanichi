@@ -12,7 +12,7 @@ import {
 import { IconAlertTriangle } from '@tabler/icons-react'
 
 import { absoluteMcpUrl } from '../../format'
-import { CopyButton } from '../CopyButton/CopyButton'
+import { CopyButton } from '../CopyButton'
 
 /**
  * Shows a freshly created Admin MCP secret exactly once. It is held only in this modal's props:

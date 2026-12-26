@@ -2,7 +2,7 @@ import { tableSearchMiddlewares } from '@bonyad/ravand/table'
 import { IconHistory } from '@tabler/icons-react'
 import { createFileRoute } from '@tanstack/react-router'
 
-import { AuditLogsListPage } from '@/modules/AuditLogs/ListPage'
+import { AuditLogsPage } from '@/modules/AuditLogs/Page'
 import { auditLogsSearch } from '@/modules/AuditLogs/schemas'
 
 export const Route = createFileRoute('/(app)/audit-logs/')({
@@ -15,5 +15,5 @@ export const Route = createFileRoute('/(app)/audit-logs/')({
   },
   validateSearch: auditLogsSearch,
   search: { middlewares: tableSearchMiddlewares(auditLogsSearch) },
-  component: AuditLogsListPage,
+  component: AuditLogsPage,
 })
