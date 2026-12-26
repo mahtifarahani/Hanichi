@@ -1,6 +1,6 @@
 import { createModal, FormDialog, useModal } from '@bonyad/ravand/dialog'
 
-import { AnnouncementForm } from '../AnnouncementForm/AnnouncementForm'
+import { AnnouncementForm } from '../AnnouncementForm'
 
 export const CreateAnnouncementDialog = createModal(() => {
   const modal = useModal()

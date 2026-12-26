@@ -1,10 +1,10 @@
-import { createAppColumnHelper } from '@bonyad/ravand/table'
+import { actionsColumn, createAppColumnHelper } from '@bonyad/ravand/table'
 import { Badge } from '@bonyad/ui/badge'
 
 import type { AdminMcpTokenItem } from '@/modules/API/types'
 
 import { MCP_SCOPE_LABELS } from '../../constants'
-import { McpTokenRowActions } from '../McpTokenRowActions/McpTokenRowActions'
+import { McpTokenRowActions } from '../McpTokenRowActions'
 
 const col = createAppColumnHelper<AdminMcpTokenItem>()
 
@@ -51,10 +51,5 @@ export const mcpTokenColumns = col.columns([
     header: 'تاریخ ساخت',
     cell: ({ cell }) => <cell.DateCell />,
   }),
-  col.display({
-    id: 'actions',
-    header: () => <span className="sr-only">عملیات</span>,
-    enableHiding: false,
-    cell: ({ row }) => <McpTokenRowActions token={row.original} />,
-  }),
+  actionsColumn<AdminMcpTokenItem>((row) => <McpTokenRowActions token={row} />),
 ])

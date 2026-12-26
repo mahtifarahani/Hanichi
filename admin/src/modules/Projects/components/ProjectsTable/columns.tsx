@@ -1,5 +1,5 @@
 import { useCan } from '@bonyad/ravand/router'
-import { createAppColumnHelper } from '@bonyad/ravand/table'
+import { actionsColumn, createAppColumnHelper } from '@bonyad/ravand/table'
 import { Badge } from '@bonyad/ui/badge'
 import { Button } from '@bonyad/ui/button'
 import {
@@ -15,7 +15,7 @@ import { Link } from '@tanstack/react-router'
 import type { AdminProjectSummary } from '@/modules/API/types'
 
 import { projectStatusLabels } from '../../schemas'
-import { DeleteProjectButton } from '../DeleteProjectButton/DeleteProjectButton'
+import { DeleteProjectButton } from '../DeleteProjectButton'
 
 function ProjectTitle({ project }: { project: AdminProjectSummary }) {
   const can = useCan()
@@ -129,12 +129,9 @@ function projectColumns(showManagement: boolean) {
     }),
     ...(showManagement
       ? [
-          col.display({
-            id: 'actions',
-            header: () => <span className="sr-only">عملیات</span>,
-            enableHiding: false,
-            cell: ({ row }) => <ProjectActions project={row.original} />,
-          }),
+          actionsColumn<AdminProjectSummary>((row) => (
+            <ProjectActions project={row} />
+          )),
         ]
       : []),
   ])

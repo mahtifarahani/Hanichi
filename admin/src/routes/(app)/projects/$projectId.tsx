@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
 import { projectQuery } from '@/modules/Projects/api'
-import { ProjectDetailPage } from '@/modules/Projects/DetailPage'
+import { ProjectDetailPage } from '@/modules/Projects/modules/Detail/Page'
 
 export const Route = createFileRoute('/(app)/projects/$projectId')({
   staticData: { title: 'جزئیات پروژه', permission: 'projects.manage' },

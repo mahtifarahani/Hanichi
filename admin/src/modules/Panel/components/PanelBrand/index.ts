@@ -1,0 +1,1 @@
+export { PanelBrand } from './PanelBrand'

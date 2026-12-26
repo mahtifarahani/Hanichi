@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { groupQuery } from '../../api'
 import { toGroupFormValues } from '../../schemas'
-import { GroupForm } from '../GroupForm/GroupForm'
+import { GroupForm } from '../GroupForm'
 
 export interface EditGroupDialogProps {
   teamId: string

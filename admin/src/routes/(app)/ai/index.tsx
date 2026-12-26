@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { AIOverviewPage } from '@/modules/AI/OverviewPage'
+import { AIOverviewPage } from '@/modules/AI/modules/Overview/Page'
 
 export const Route = createFileRoute('/(app)/ai/')({
   staticData: {

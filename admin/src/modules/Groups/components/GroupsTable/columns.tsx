@@ -1,4 +1,4 @@
-import { createAppColumnHelper } from '@bonyad/ravand/table'
+import { actionsColumn, createAppColumnHelper } from '@bonyad/ravand/table'
 import { formatNumber } from '@bonyad/ui/lib/persian'
 import { IconStarFilled } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
@@ -11,7 +11,7 @@ import {
   GROUP_CATEGORY_LABELS,
   GROUP_CATEGORY_VARIANTS,
 } from '../../constants'
-import { GroupRowActions } from '../GroupRowActions/GroupRowActions'
+import { GroupRowActions } from '../GroupRowActions'
 
 const col = createAppColumnHelper<AdminGroupSummary>()
 
@@ -98,10 +98,5 @@ export const groupColumns = col.columns([
     cell: ({ cell }) => <cell.DateCell />,
     meta: { label: 'تاریخ ایجاد' },
   }),
-  col.display({
-    id: 'actions',
-    header: () => <span className="sr-only">عملیات</span>,
-    enableHiding: false,
-    cell: ({ row }) => <GroupRowActions group={row.original} />,
-  }),
+  actionsColumn<AdminGroupSummary>((row) => <GroupRowActions group={row} />),
 ])

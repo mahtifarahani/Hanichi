@@ -1,12 +1,12 @@
-import { createAppColumnHelper } from '@bonyad/ravand/table'
+import { actionsColumn, createAppColumnHelper } from '@bonyad/ravand/table'
 import { formatNumber } from '@bonyad/ui/lib/persian'
 import { Link } from '@tanstack/react-router'
 
 import type { AdminSourceItem } from '@/modules/API/types'
 
 import { sourceKindLabels, sourceStatusLabels } from '../../schemas'
-import { RetrySourceButton } from '../RetrySourceButton/RetrySourceButton'
-import { SourceError } from '../SourceError/SourceError'
+import { RetrySourceButton } from '../RetrySourceButton'
+import { SourceError } from '../SourceError'
 
 const col = createAppColumnHelper<AdminSourceItem>()
 
@@ -92,12 +92,7 @@ function sourceColumns(showProject: boolean) {
       header: 'تاریخ ثبت',
       cell: ({ cell }) => <cell.DateCell />,
     }),
-    col.display({
-      id: 'actions',
-      header: () => <span className="sr-only">عملیات</span>,
-      enableHiding: false,
-      cell: ({ row }) => <RetrySourceButton source={row.original} />,
-    }),
+    actionsColumn<AdminSourceItem>((row) => <RetrySourceButton source={row} />),
   ])
 }
 

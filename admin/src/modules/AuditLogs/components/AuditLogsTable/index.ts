@@ -1,0 +1,1 @@
+export { auditLogColumns } from './columns'

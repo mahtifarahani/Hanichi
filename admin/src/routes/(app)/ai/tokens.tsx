@@ -1,7 +1,7 @@
 import { tableSearchMiddlewares } from '@bonyad/ravand/table'
 import { createFileRoute } from '@tanstack/react-router'
 
-import { AIMcpTokensPage } from '@/modules/AI/McpTokensPage'
+import { AIMcpTokensPage } from '@/modules/AI/modules/McpTokens/Page'
 import { mcpTokensSearch } from '@/modules/AI/schemas'
 
 export const Route = createFileRoute('/(app)/ai/tokens')({

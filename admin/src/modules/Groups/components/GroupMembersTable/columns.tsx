@@ -1,5 +1,9 @@
 import { showConfirm } from '@bonyad/ravand/dialog'
-import { createAppColumnHelper } from '@bonyad/ravand/table'
+import {
+  actionsColumn,
+  createAppColumnHelper,
+  RowAction,
+} from '@bonyad/ravand/table'
 import { Button } from '@bonyad/ui/button'
 import { IconCrown, IconUserMinus } from '@tabler/icons-react'
 import { useMutation } from '@tanstack/react-query'
@@ -49,7 +53,7 @@ function MemberRowActions({ teamId, member }: MemberRowActionsProps) {
   }
 
   return (
-    <div className="flex items-center justify-end gap-1">
+    <>
       {!isOwner && (
         <Button
           type="button"
@@ -63,18 +67,17 @@ function MemberRowActions({ teamId, member }: MemberRowActionsProps) {
         </Button>
       )}
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
+      <RowAction
+        color="destructive"
         disabled={isOwner || removeMember.isPending}
-        aria-label={`حذف ${member.name} از گروه`}
-        title={isOwner ? 'ابتدا مالکیت را منتقل کنید' : 'حذف عضو'}
+        label={
+          isOwner ? 'ابتدا مالکیت را منتقل کنید' : `حذف ${member.name} از گروه`
+        }
         onClick={() => void handleRemoveMember()}
       >
-        <IconUserMinus className="text-destructive" />
-      </Button>
-    </div>
+        <IconUserMinus />
+      </RowAction>
+    </>
   )
 }
 
@@ -103,13 +106,8 @@ export function createGroupMemberColumns(teamId: string) {
       header: 'تاریخ عضویت',
       cell: ({ cell }) => <cell.DateCell />,
     }),
-    col.display({
-      id: 'actions',
-      header: () => <span className="sr-only">عملیات</span>,
-      enableHiding: false,
-      cell: ({ row }) => (
-        <MemberRowActions teamId={teamId} member={row.original} />
-      ),
-    }),
+    actionsColumn<AdminGroupMember>((row) => (
+      <MemberRowActions teamId={teamId} member={row} />
+    )),
   ])
 }

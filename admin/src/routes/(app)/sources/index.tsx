@@ -3,7 +3,7 @@ import { IconFileAlert } from '@tabler/icons-react'
 import { createFileRoute } from '@tanstack/react-router'
 
 import { sourcesSearch } from '@/modules/Sources/schemas'
-import { SourcesListPage } from '@/modules/Sources/ListPage'
+import { SourcesPage } from '@/modules/Sources/Page'
 
 export const Route = createFileRoute('/(app)/sources/')({
   staticData: {
@@ -15,5 +15,5 @@ export const Route = createFileRoute('/(app)/sources/')({
   },
   validateSearch: sourcesSearch,
   search: { middlewares: tableSearchMiddlewares(sourcesSearch) },
-  component: SourcesListPage,
+  component: SourcesPage,
 })

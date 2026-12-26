@@ -22,7 +22,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query'
 
 import type { AdminQueueItem, AdminQueueStats } from '@/modules/API/types'
-import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction/CompactCardAction'
+import { CompactCardAction } from '@/modules/Panel/components/CompactCardAction'
 
 import { jobsStatsQuery, pauseQueue, queuesQuery, resumeQueue } from '../../api'
 import { QUEUE_COUNT_LABELS } from '../../constants'

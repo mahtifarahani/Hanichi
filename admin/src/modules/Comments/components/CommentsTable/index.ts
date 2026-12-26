@@ -1,0 +1,1 @@
+export { commentColumns } from './columns'

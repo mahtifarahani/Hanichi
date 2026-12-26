@@ -1,4 +1,4 @@
-import { createAppColumnHelper } from '@bonyad/ravand/table'
+import { actionsColumn, createAppColumnHelper } from '@bonyad/ravand/table'
 import { Badge } from '@bonyad/ui/badge'
 import { Link } from '@tanstack/react-router'
 
@@ -9,7 +9,7 @@ import {
 } from '@/modules/Panel/permissions'
 
 import { userStatusLabels } from '../../schemas'
-import { UserActions } from '../UserActions/UserActions'
+import { UserActions } from '../UserActions'
 
 const col = createAppColumnHelper<AdminUserSummary>()
 
@@ -68,10 +68,5 @@ export const userColumns = col.columns([
     meta: { label: 'تاریخ عضویت' },
     cell: ({ cell }) => <cell.DateCell />,
   }),
-  col.display({
-    id: 'actions',
-    header: () => <span className="sr-only">عملیات</span>,
-    enableHiding: false,
-    cell: ({ row }) => <UserActions user={row.original} />,
-  }),
+  actionsColumn<AdminUserSummary>((row) => <UserActions user={row} />),
 ])

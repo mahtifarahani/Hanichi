@@ -1,6 +1,9 @@
 import { showConfirm } from '@bonyad/ravand/dialog'
-import { createAppColumnHelper } from '@bonyad/ravand/table'
-import { Button } from '@bonyad/ui/button'
+import {
+  actionsColumn,
+  createAppColumnHelper,
+  RowAction,
+} from '@bonyad/ravand/table'
 import { formatNumber } from '@bonyad/ui/lib/persian'
 import { IconStarFilled, IconTrash } from '@tabler/icons-react'
 import { useMutation } from '@tanstack/react-query'
@@ -29,19 +32,14 @@ function ReviewRowActions({ teamId, review }: ReviewRowActionsProps) {
   }
 
   return (
-    <div className="flex justify-end">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`حذف دیدگاه ${review.userName}`}
-        title="حذف دیدگاه"
-        disabled={deleteReview.isPending}
-        onClick={() => void handleDelete()}
-      >
-        <IconTrash className="text-destructive" />
-      </Button>
-    </div>
+    <RowAction
+      color="destructive"
+      label={`حذف دیدگاه ${review.userName}`}
+      disabled={deleteReview.isPending}
+      onClick={() => void handleDelete()}
+    >
+      <IconTrash />
+    </RowAction>
   )
 }
 
@@ -87,13 +85,8 @@ export function createGroupReviewColumns(teamId: string) {
       header: 'تاریخ ثبت',
       cell: ({ cell }) => <cell.DateCell withTime />,
     }),
-    col.display({
-      id: 'actions',
-      header: () => <span className="sr-only">عملیات</span>,
-      enableHiding: false,
-      cell: ({ row }) => (
-        <ReviewRowActions teamId={teamId} review={row.original} />
-      ),
-    }),
+    actionsColumn<AdminGroupReview>((row) => (
+      <ReviewRowActions teamId={teamId} review={row} />
+    )),
   ])
 }

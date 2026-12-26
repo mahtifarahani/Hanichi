@@ -2,7 +2,7 @@ import { tableSearchMiddlewares } from '@bonyad/ravand/table'
 import { IconStack2 } from '@tabler/icons-react'
 import { createFileRoute } from '@tanstack/react-router'
 
-import { JobsListPage } from '@/modules/Jobs/ListPage'
+import { JobsPage } from '@/modules/Jobs/Page'
 import { jobsSearch } from '@/modules/Jobs/schemas'
 
 export const Route = createFileRoute('/(app)/jobs/')({
@@ -15,5 +15,5 @@ export const Route = createFileRoute('/(app)/jobs/')({
   },
   validateSearch: jobsSearch,
   search: { middlewares: tableSearchMiddlewares(jobsSearch) },
-  component: JobsListPage,
+  component: JobsPage,
 })

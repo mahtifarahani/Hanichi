@@ -1,10 +1,14 @@
-import { createAppColumnHelper, useAppTable } from '@bonyad/ravand/table'
+import {
+  actionsColumn,
+  createAppColumnHelper,
+  useAppTable,
+} from '@bonyad/ravand/table'
 import { Badge } from '@bonyad/ui/badge'
 
 import type { AdminPanelMcpToken } from '@/modules/API/types'
 
 import { ADMIN_MCP_SCOPE_META } from '../../constants'
-import { AdminMcpTokenRowActions } from '../AdminMcpTokenRowActions/AdminMcpTokenRowActions'
+import { AdminMcpTokenRowActions } from '../AdminMcpTokenRowActions'
 
 const col = createAppColumnHelper<AdminPanelMcpToken>()
 
@@ -54,12 +58,9 @@ const adminMcpTokenColumns = col.columns([
     header: 'تاریخ ساخت',
     cell: ({ cell }) => <cell.DateCell />,
   }),
-  col.display({
-    id: 'actions',
-    header: () => <span className="sr-only">عملیات</span>,
-    enableHiding: false,
-    cell: ({ row }) => <AdminMcpTokenRowActions token={row.original} />,
-  }),
+  actionsColumn<AdminPanelMcpToken>((row) => (
+    <AdminMcpTokenRowActions token={row} />
+  )),
 ])
 
 /** Active Admin MCP tokens: an in-memory table (the API returns them all). */

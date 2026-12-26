@@ -3,8 +3,8 @@ import { guard } from '@bonyad/ravand/router'
 import { createFileRoute } from '@tanstack/react-router'
 
 import { ensureAdminSession } from '@/modules/Panel/auth'
-import { PanelBrand } from '@/modules/Panel/components/PanelBrand/PanelBrand'
-import { PanelToolbar } from '@/modules/Panel/components/PanelToolbar/PanelToolbar'
+import { PanelBrand } from '@/modules/Panel/components/PanelBrand'
+import { PanelToolbar } from '@/modules/Panel/components/PanelToolbar'
 
 export const Route = createFileRoute('/(app)')({
   beforeLoad: async (ctx) => {

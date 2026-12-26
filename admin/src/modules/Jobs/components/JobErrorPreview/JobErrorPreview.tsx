@@ -4,7 +4,7 @@ import { IconAlertCircle, IconInfoCircle } from '@tabler/icons-react'
 
 import type { AdminJobItem } from '@/modules/API/types'
 
-import { JobDetailDialog } from '../JobDetailDialog/JobDetailDialog'
+import { JobDetailDialog } from '../JobDetailDialog'
 
 /** The first line of a job's last error; opens the full error and args in JobDetailDialog. */
 export function JobErrorPreview({ job }: { job: AdminJobItem }) {
